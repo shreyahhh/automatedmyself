@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { eq, and, desc } from "drizzle-orm";
 import { db } from "@/lib/db/client";
-import { jobs, generatedContent, answerBank } from "@/lib/db/schema";
+import { jobs, generatedContent, answerBank, projects } from "@/lib/db/schema";
 import { getSettings } from "@/lib/settings";
 import { getProfile, getResume, getStories } from "@/lib/profile";
 import { getLLMProvider } from "@/lib/llm";
@@ -124,7 +124,8 @@ export async function generateContent(req: GenerateRequest): Promise<GenerateRes
   // Default: ask the configured LLM provider (mock/ollama/copy-prompt).
   const resumeText = await getResume();
   const storiesText = getStories();
-  const promptCtx = { job: jobCtx, profile, resumeText, storiesText, tone };
+  const projectsText = await buildProjectsContext();
+  const promptCtx = { job: jobCtx, profile, resumeText, storiesText, tone, projectsText };
 
   const prompt =
     req.kind === "cover_letter"
@@ -146,4 +147,15 @@ export async function generateContent(req: GenerateRequest): Promise<GenerateRes
 
   const row = await save(req.jobId, req.kind, tone, questionText, result.text, result.provider);
   return { item: row };
+}
+
+/** Phase 4: active/manually-marked GitHub projects, summarized for cover letter / answer prompts. */
+async function buildProjectsContext(): Promise<string | undefined> {
+  const all = await db.select().from(projects);
+  const active = all.filter((p) => (p.manualStatus ?? p.activityStatus) === "Active" || p.manualStatus === "Complete");
+  if (active.length === 0) return undefined;
+  return active
+    .slice(0, 5)
+    .map((p) => `- ${p.name}${p.description ? `: ${p.description}` : ""} (${(p.languages as string[]).join(", ")})`)
+    .join("\n");
 }

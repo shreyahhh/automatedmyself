@@ -16,6 +16,8 @@ export interface PromptContext {
   resumeText: string;
   storiesText: string;
   tone: Tone;
+  /** Short summary of active GitHub projects (see Phase 4), appended as extra real context. */
+  projectsText?: string;
 }
 
 const TONE_HINT: Record<Tone, string> = {
@@ -33,8 +35,8 @@ function profileBlock(profile: Profile): string {
 
 export function buildCoverLetterPrompt(ctx: PromptContext): LLMRequest {
   return {
-    systemPrompt: `You write a tailored ~250 word cover letter for a product management / software engineering candidate. ${TONE_HINT[ctx.tone]} ${COMMON_RULES} Cite real projects/skills from the resume provided — don't invent ones.`,
-    userPrompt: `${profileBlock(ctx.profile)}\n\nResume:\n${ctx.resumeText}\n\nSTAR stories:\n${ctx.storiesText}\n\nJob:\n${ctx.job.title} at ${ctx.job.company}\n${ctx.job.description}\n\nWrite the cover letter now (just the letter, no preamble).`,
+    systemPrompt: `You write a tailored ~250 word cover letter for a product management / software engineering candidate. ${TONE_HINT[ctx.tone]} ${COMMON_RULES} Cite real projects/skills from the resume (and active GitHub projects, if given) provided — don't invent ones.`,
+    userPrompt: `${profileBlock(ctx.profile)}\n\nResume:\n${ctx.resumeText}\n\nSTAR stories:\n${ctx.storiesText}${ctx.projectsText ? `\n\nActive GitHub projects:\n${ctx.projectsText}` : ""}\n\nJob:\n${ctx.job.title} at ${ctx.job.company}\n${ctx.job.description}\n\nWrite the cover letter now (just the letter, no preamble).`,
   };
 }
 
@@ -48,6 +50,6 @@ export function buildColdEmailPrompt(ctx: PromptContext): LLMRequest {
 export function buildAnswerPrompt(ctx: PromptContext, question: string): LLMRequest {
   return {
     systemPrompt: `You answer one job-application screening question for a PM/engineering candidate, in 2-5 sentences. ${TONE_HINT[ctx.tone]} ${COMMON_RULES}`,
-    userPrompt: `${profileBlock(ctx.profile)}\n\nResume:\n${ctx.resumeText}\n\nSTAR stories:\n${ctx.storiesText}\n\nJob:\n${ctx.job.title} at ${ctx.job.company}\n${ctx.job.description}\n\nQuestion: "${question}"\n\nAnswer now (just the answer).`,
+    userPrompt: `${profileBlock(ctx.profile)}\n\nResume:\n${ctx.resumeText}\n\nSTAR stories:\n${ctx.storiesText}${ctx.projectsText ? `\n\nActive GitHub projects:\n${ctx.projectsText}` : ""}\n\nJob:\n${ctx.job.title} at ${ctx.job.company}\n${ctx.job.description}\n\nQuestion: "${question}"\n\nAnswer now (just the answer).`,
   };
 }

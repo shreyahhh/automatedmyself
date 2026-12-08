@@ -1,4 +1,6 @@
-/** Filled in during Phase 4 (GitHub project tracker). */
+import { refreshProjects } from "@/lib/github/refresh";
+
 export async function seedProjects(): Promise<void> {
-  // no-op until Phase 4
+  const result = await refreshProjects();
+  console.log(`  projects: processed ${result.processed}`);
 }
