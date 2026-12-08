@@ -1,0 +1,48 @@
+# Overnight build instructions (not part of the app)
+overnight_prompt.md
+overnight-prompt.md
+overnight-settings.json
+overnight_settings.json
+
+# Dependencies
+node_modules/
+
+# Next.js
+.next/
+out/
+
+# Env / secrets
+.env
+.env.local
+.env.*.local
+
+# Personal data
+data/profile/
+data/app.db
+data/app.db-*
+data/cache/
+data/tokens/
+data/google-token.json
+
+# Build / test artifacts
+dist/
+build/
+coverage/
+playwright-report/
+test-results/
+blob-report/
+.playwright/
+
+# Logs
+npm-debug.log*
+*.log
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# TypeScript
+*.tsbuildinfo
+next-env.d.ts
