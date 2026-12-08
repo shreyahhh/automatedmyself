@@ -1,4 +1,7 @@
-/** Filled in during Phase 2 (Jobs). */
+import { refreshJobs } from "@/lib/jobs/refresh";
+
+/** Reuses the normal refresh pipeline (dedupe, salary estimation, match scoring) against the mock source. */
 export async function seedJobs(): Promise<void> {
-  // no-op until Phase 2
+  const result = await refreshJobs();
+  console.log(`  jobs: fetched ${result.fetched}, upserted ${result.upserted}`);
 }

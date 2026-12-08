@@ -2,8 +2,8 @@
 
 Phase-by-phase checklist. Updated as work progresses.
 
-- [ ] Phase 1: Skeleton
-- [ ] Phase 2: Jobs
+- [x] Phase 1: Skeleton
+- [x] Phase 2: Jobs
 - [ ] Phase 3: Application kit
 - [ ] Phase 4: GitHub project tracker
 - [ ] Phase 5: Email and calendar

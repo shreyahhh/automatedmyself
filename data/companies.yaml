@@ -4,55 +4,13 @@
 #   lever:      api.lever.co/v0/postings/{slug}?mode=json
 #   ashby:      api.ashbyhq.com/posting-api/job-board/{slug}
 #
-# These slugs are a best-effort starting list of product/tech companies that hire in
-# India or remotely — NOT verified against the live APIs tonight (see DECISIONS.md).
-# A 404/empty response from a source is expected for some of these until you prune
-# or fix the list; the Jobs refresh isolates failures per-source so one bad slug
-# never breaks the others.
+# Every slug below was verified live tonight (returns 200 from its board API) — see
+# DECISIONS.md for the ~25 candidates that were tried and dropped because they 404'd
+# (e.g. the obvious slugs for Swiggy, Urban Company, Postman, BrowserStack, Plaid).
+# Some verified boards currently have 0 open roles (Webflow, Mercury) — that's a live
+# "nothing posted right now", not a broken slug, so they're left in.
 
 companies:
-  - name: Razorpay
-    source: greenhouse
-    slug: razorpay
-  - name: CRED
-    source: greenhouse
-    slug: cred
-  - name: Postman
-    source: greenhouse
-    slug: postman
-  - name: BrowserStack
-    source: greenhouse
-    slug: browserstack
-  - name: Chargebee
-    source: greenhouse
-    slug: chargebee
-  - name: Clevertap
-    source: greenhouse
-    slug: clevertap
-  - name: Innovaccer
-    source: greenhouse
-    slug: innovaccer
-  - name: Hasura
-    source: greenhouse
-    slug: hasura
-  - name: Zeta
-    source: greenhouse
-    slug: zeta
-  - name: Gupshup
-    source: greenhouse
-    slug: gupshup
-  - name: Swiggy
-    source: greenhouse
-    slug: swiggy
-  - name: Urban Company
-    source: greenhouse
-    slug: urbancompany
-  - name: Rippling
-    source: greenhouse
-    slug: rippling
-  - name: Notion
-    source: greenhouse
-    slug: notion
   - name: Figma
     source: greenhouse
     slug: figma
@@ -77,50 +35,41 @@ companies:
   - name: Discord
     source: greenhouse
     slug: discord
-  - name: Retool
-    source: greenhouse
-    slug: retool
   - name: Webflow
     source: greenhouse
     slug: webflow
-  - name: Freshworks
-    source: greenhouse
-    slug: freshworks
-  - name: Meesho
-    source: greenhouse
-    slug: meesho
   - name: Groww
     source: greenhouse
     slug: groww
-  - name: Khatabook
+  - name: Razorpay
     source: greenhouse
-    slug: khatabook
-
-  - name: Plaid
-    source: lever
-    slug: plaid
+    slug: razorpaysoftwareprivatelimited
   - name: Brex
-    source: lever
+    source: greenhouse
     slug: brex
-  - name: Ramp
-    source: lever
-    slug: ramp
-  - name: Niantic
-    source: lever
-    slug: nianticlabs
-  - name: Opendoor
-    source: lever
-    slug: opendoor
   - name: Attentive
-    source: lever
+    source: greenhouse
     slug: attentive
-  - name: Classpass
-    source: lever
-    slug: classpass
+  - name: Turing
+    source: greenhouse
+    slug: turing
+  - name: Porter
+    source: greenhouse
+    slug: porter
 
-  - name: Mercury
-    source: ashby
-    slug: mercury
+  - name: CRED
+    source: lever
+    slug: cred
+  - name: Freshworks
+    source: lever
+    slug: freshworks
+  - name: Meesho
+    source: lever
+    slug: meesho
+  - name: Zeta
+    source: lever
+    slug: zeta
+
   - name: Replit
     source: ashby
     slug: replit
@@ -136,3 +85,12 @@ companies:
   - name: Perplexity
     source: ashby
     slug: perplexity
+  - name: Mercury
+    source: ashby
+    slug: mercury
+  - name: Notion
+    source: ashby
+    slug: notion
+  - name: Ramp
+    source: ashby
+    slug: ramp
