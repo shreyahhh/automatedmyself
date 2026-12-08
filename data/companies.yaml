@@ -1,0 +1,138 @@
+# Target companies for the Greenhouse / Lever / Ashby job-board adapters.
+# `slug` is the board token used in each API's URL, e.g.
+#   greenhouse: boards-api.greenhouse.io/v1/boards/{slug}/jobs?content=true
+#   lever:      api.lever.co/v0/postings/{slug}?mode=json
+#   ashby:      api.ashbyhq.com/posting-api/job-board/{slug}
+#
+# These slugs are a best-effort starting list of product/tech companies that hire in
+# India or remotely — NOT verified against the live APIs tonight (see DECISIONS.md).
+# A 404/empty response from a source is expected for some of these until you prune
+# or fix the list; the Jobs refresh isolates failures per-source so one bad slug
+# never breaks the others.
+
+companies:
+  - name: Razorpay
+    source: greenhouse
+    slug: razorpay
+  - name: CRED
+    source: greenhouse
+    slug: cred
+  - name: Postman
+    source: greenhouse
+    slug: postman
+  - name: BrowserStack
+    source: greenhouse
+    slug: browserstack
+  - name: Chargebee
+    source: greenhouse
+    slug: chargebee
+  - name: Clevertap
+    source: greenhouse
+    slug: clevertap
+  - name: Innovaccer
+    source: greenhouse
+    slug: innovaccer
+  - name: Hasura
+    source: greenhouse
+    slug: hasura
+  - name: Zeta
+    source: greenhouse
+    slug: zeta
+  - name: Gupshup
+    source: greenhouse
+    slug: gupshup
+  - name: Swiggy
+    source: greenhouse
+    slug: swiggy
+  - name: Urban Company
+    source: greenhouse
+    slug: urbancompany
+  - name: Rippling
+    source: greenhouse
+    slug: rippling
+  - name: Notion
+    source: greenhouse
+    slug: notion
+  - name: Figma
+    source: greenhouse
+    slug: figma
+  - name: Vercel
+    source: greenhouse
+    slug: vercel
+  - name: Airtable
+    source: greenhouse
+    slug: airtable
+  - name: Stripe
+    source: greenhouse
+    slug: stripe
+  - name: Coinbase
+    source: greenhouse
+    slug: coinbase
+  - name: Dropbox
+    source: greenhouse
+    slug: dropbox
+  - name: GitLab
+    source: greenhouse
+    slug: gitlab
+  - name: Discord
+    source: greenhouse
+    slug: discord
+  - name: Retool
+    source: greenhouse
+    slug: retool
+  - name: Webflow
+    source: greenhouse
+    slug: webflow
+  - name: Freshworks
+    source: greenhouse
+    slug: freshworks
+  - name: Meesho
+    source: greenhouse
+    slug: meesho
+  - name: Groww
+    source: greenhouse
+    slug: groww
+  - name: Khatabook
+    source: greenhouse
+    slug: khatabook
+
+  - name: Plaid
+    source: lever
+    slug: plaid
+  - name: Brex
+    source: lever
+    slug: brex
+  - name: Ramp
+    source: lever
+    slug: ramp
+  - name: Niantic
+    source: lever
+    slug: nianticlabs
+  - name: Opendoor
+    source: lever
+    slug: opendoor
+  - name: Attentive
+    source: lever
+    slug: attentive
+  - name: Classpass
+    source: lever
+    slug: classpass
+
+  - name: Mercury
+    source: ashby
+    slug: mercury
+  - name: Replit
+    source: ashby
+    slug: replit
+  - name: Vanta
+    source: ashby
+    slug: vanta
+  - name: Modern Treasury
+    source: ashby
+    slug: moderntreasury
+  - name: Watershed
+    source: ashby
+    slug: watershed
+  - name: Perplexity
+    source: ashby
+    slug: perplexity

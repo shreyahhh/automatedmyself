@@ -1,0 +1,15 @@
+# Sample profile — copy this folder's contents into data/profile/ and replace with your own.
+name: "{{NAME}}"
+email: "{{EMAIL}}"
+phone: "{{PHONE}}"
+location: "Noida, India"
+linkedin: "https://linkedin.com/in/{{LINKEDIN_HANDLE}}"
+github: "{{GITHUB_USERNAME}}"
+portfolio: "https://{{PORTFOLIO_DOMAIN}}"
+years_of_experience: 2
+notice_period_days: 30
+current_ctc_lpa: null
+expected_ctc_lpa: null
+work_authorization: "Indian citizen, no sponsorship required"
+willing_to_relocate: true
+relocate_cities: ["Bangalore", "Delhi NCR", "Remote"]

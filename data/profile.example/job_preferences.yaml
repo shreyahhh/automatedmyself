@@ -1,0 +1,29 @@
+posted_within_hours: 24
+roles:
+  - Product Manager
+  - Associate Product Manager
+  - APM
+  - Product Analyst
+  - Founder's Office
+  - Software Engineer
+  - Frontend Engineer
+  - Full Stack Engineer
+  - Generalist Engineer
+exclude_keywords:
+  - Senior Staff
+  - Principal
+  - Director
+  - VP
+  - 8+ years
+  - 10+ years
+experience_years: { min: 0, max: 3 }
+locations:
+  - Noida
+  - Delhi NCR
+  - Gurugram
+  - Bangalore
+  - Remote-India
+  - Remote-Global
+work_modes: [remote, hybrid, onsite]
+salary_lpa: { min: null, max: null }
+companies_block: []

@@ -1,0 +1,12 @@
+# Static, editable FX rates to INR. Not a live feed (no paid FX API per the spec) —
+# update this by hand occasionally. "as_of" is just a reminder of when you last touched it.
+as_of: "2026-12-09"
+rates_to_inr:
+  USD: 88
+  EUR: 95
+  GBP: 110
+  SGD: 65
+  AED: 24
+  CAD: 62
+  AUD: 57
+  INR: 1
