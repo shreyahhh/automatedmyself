@@ -14,6 +14,10 @@ Things only you can finish, roughly in the order you'll hit them.
 ## Denied commands
 (none yet — appended here as they happen)
 
+## Nice-to-haves not built tonight
+- Email priority's "you've replied to this sender before" signal is hardcoded in mock mode and not implemented for live Gmail (would need an `in:sent` scan to build a real sender history) — currently always false in live mode.
+- Google OAuth (`npm run auth:google`) couldn't be tested against a real Google account tonight — no OAuth client existed yet. Test it once you've done the Google Cloud Console setup in SETUP.md.
+
 ## Dependency vulnerabilities (non-blocking)
 - `npm audit` reports a handful of moderate/high advisories in transitive deps (postcss via next's internal copy, uuid via googleapis, zod). Fixing them requires major version bumps (next 16, googleapis 191, zod 4) which weren't done overnight to avoid breaking changes. Run `npm audit` and consider `npm audit fix --force` + retesting when you have time.
 

@@ -1,4 +1,8 @@
-/** Filled in during Phase 5 (Email and calendar). */
+import { refreshEmails, refreshCalendar } from "@/lib/email/refresh";
+
 export async function seedEmailsAndCalendar(): Promise<void> {
-  // no-op until Phase 5
+  const emailResult = await refreshEmails();
+  const calResult = await refreshCalendar();
+  console.log(`  emails: processed ${emailResult.processed}, hidden ${emailResult.hidden}`);
+  console.log(`  calendar: processed ${calResult.processed}`);
 }

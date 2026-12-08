@@ -6,7 +6,7 @@ Phase-by-phase checklist. Updated as work progresses.
 - [x] Phase 2: Jobs
 - [x] Phase 3: Application kit
 - [x] Phase 4: GitHub project tracker
-- [ ] Phase 5: Email and calendar
+- [x] Phase 5: Email and calendar
 - [ ] Phase 6: Twitter/X post studio
 - [ ] Phase 7: Home dashboard
 - [ ] Phase 8: Quality pass

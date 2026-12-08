@@ -15,7 +15,8 @@
     "test:watch": "vitest",
     "e2e": "cross-env PLAYWRIGHT_BROWSERS_PATH=0 playwright test",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "tsx scripts/migrate.ts"
+    "db:migrate": "tsx scripts/migrate.ts",
+    "auth:google": "tsx scripts/google-auth.ts"
   },
   "dependencies": {
     "next": "15.5.29",
