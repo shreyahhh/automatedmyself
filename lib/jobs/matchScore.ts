@@ -1,6 +1,7 @@
 import { extractSkills } from "@/lib/jobs/classify";
 import type { JobPreferences } from "@/lib/profile";
 import type { NormalizedJob } from "./sources/types";
+import { personalizationFor, type PreferenceSignals } from "@/lib/jobs/preferenceSignals";
 
 export interface MatchResult {
   score: number;
@@ -10,13 +11,23 @@ export interface MatchResult {
 
 export interface MatchInput {
   title: string;
+  company: string;
   location: string | null;
   workMode: NormalizedJob["workMode"];
   requiredSkills: string[];
 }
 
-/** Deterministic keyword/skill overlap — no LLM involved, as required by the spec. */
-export function computeMatchScore(job: MatchInput, resumeText: string, prefs: JobPreferences): MatchResult {
+/**
+ * Deterministic keyword/skill overlap — no LLM involved, as required by the spec. `signals`
+ * (optional, from `lib/jobs/preferenceSignals.ts`) layers in a small, explainable adjustment
+ * from your own past Interested/Applied/Skipped decisions — still just arithmetic, not a model.
+ */
+export function computeMatchScore(
+  job: MatchInput,
+  resumeText: string,
+  prefs: JobPreferences,
+  signals?: PreferenceSignals
+): MatchResult {
   const resumeSkills = new Set(extractSkills(resumeText).map((s) => s.toLowerCase()));
   const jobSkills = job.requiredSkills;
 
@@ -34,14 +45,18 @@ export function computeMatchScore(job: MatchInput, resumeText: string, prefs: Jo
     (job.location != null && prefs.locations.some((l) => job.location!.toLowerCase().includes(l.toLowerCase())));
   const locationScore = locationMatch ? 1 : 0.4;
 
-  const score = Math.round(100 * (0.6 * skillScore + 0.25 * roleScore + 0.15 * locationScore));
+  const baseScore = Math.round(100 * (0.6 * skillScore + 0.25 * roleScore + 0.15 * locationScore));
+  const personalization = signals ? personalizationFor(job, signals) : { adjustment: 0, positiveReasons: [], negativeReasons: [] };
+  const score = baseScore + personalization.adjustment;
 
-  const matches: string[] = [];
+  // Personalization reasons lead — they're the most specifically-yours signal, and the rarest,
+  // so they shouldn't get crowded out by the always-present generic ones below.
+  const matches: string[] = [...personalization.positiveReasons];
   if (overlap.length > 0) matches.push(`Matches on ${overlap.slice(0, 3).join(", ")}`);
   if (roleMatch) matches.push(`Title fits your target roles`);
   if (locationMatch) matches.push(job.workMode === "remote" ? "Remote, matches your preferences" : "Location matches your preferences");
 
-  const gaps: string[] = [];
+  const gaps: string[] = [...personalization.negativeReasons];
   if (gapsSkills.length > 0) gaps.push(`No resume match for ${gapsSkills.slice(0, 3).join(", ")}`);
   if (!roleMatch) gaps.push("Title isn't in your target role list");
   if (!locationMatch) gaps.push("Location/work mode isn't in your preferences");

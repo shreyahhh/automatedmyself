@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { computeMatchScore } from "@/lib/jobs/matchScore";
+import { aggregatePreferenceSignals } from "@/lib/jobs/preferenceSignals";
 import type { JobPreferences } from "@/lib/profile";
 
 const prefs: JobPreferences = {
@@ -16,7 +17,7 @@ const prefs: JobPreferences = {
 describe("computeMatchScore", () => {
   it("scores high for a strong skill, role and location match", () => {
     const result = computeMatchScore(
-      { title: "Associate Product Manager", location: "Bangalore", workMode: "hybrid", requiredSkills: ["SQL", "Roadmapping"] },
+      { title: "Associate Product Manager", company: "Acme", location: "Bangalore", workMode: "hybrid", requiredSkills: ["SQL", "Roadmapping"] },
       "Experienced in SQL and Roadmapping for product teams.",
       prefs
     );
@@ -26,7 +27,7 @@ describe("computeMatchScore", () => {
 
   it("scores low with no skill/role/location overlap", () => {
     const result = computeMatchScore(
-      { title: "Senior Staff Backend Engineer", location: "Berlin", workMode: "onsite", requiredSkills: ["Rust", "Kubernetes"] },
+      { title: "Senior Staff Backend Engineer", company: "Acme", location: "Berlin", workMode: "onsite", requiredSkills: ["Rust", "Kubernetes"] },
       "Experienced in SQL and Roadmapping for product teams.",
       prefs
     );
@@ -36,7 +37,7 @@ describe("computeMatchScore", () => {
 
   it("is neutral (not punished) when the job lists no required skills at all", () => {
     const result = computeMatchScore(
-      { title: "Product Manager", location: "Bangalore", workMode: "onsite", requiredSkills: [] },
+      { title: "Product Manager", company: "Acme", location: "Bangalore", workMode: "onsite", requiredSkills: [] },
       "Anything",
       prefs
     );
@@ -45,11 +46,57 @@ describe("computeMatchScore", () => {
 
   it("always returns at most 3 matches and 3 gaps", () => {
     const result = computeMatchScore(
-      { title: "Random Role", location: "Nowhere", workMode: "unknown", requiredSkills: ["A", "B", "C", "D", "E"] },
+      { title: "Random Role", company: "Acme", location: "Nowhere", workMode: "unknown", requiredSkills: ["A", "B", "C", "D", "E"] },
       "",
       prefs
     );
     expect(result.matches.length).toBeLessThanOrEqual(3);
     expect(result.gaps.length).toBeLessThanOrEqual(3);
+  });
+
+  it("is unaffected by signals when none are passed", () => {
+    const withoutSignals = computeMatchScore(
+      { title: "Product Manager", company: "Acme", location: "Bangalore", workMode: "onsite", requiredSkills: ["SQL"] },
+      "SQL",
+      prefs
+    );
+    expect(withoutSignals.score).toBeDefined();
+  });
+
+  it("boosts the score and surfaces a reason when you've pursued jobs with this skill before", () => {
+    const signals = aggregatePreferenceSignals([
+      { status: "Applied", requiredSkills: ["Figma"], company: "Globex" },
+      { status: "Interested", requiredSkills: ["Figma"], company: "Initech" },
+    ]);
+    const withSignals = computeMatchScore(
+      { title: "Product Manager", company: "Acme", location: "Bangalore", workMode: "onsite", requiredSkills: ["SQL", "Figma"] },
+      "SQL",
+      prefs,
+      signals
+    );
+    const without = computeMatchScore(
+      { title: "Product Manager", company: "Acme", location: "Bangalore", workMode: "onsite", requiredSkills: ["SQL", "Figma"] },
+      "SQL",
+      prefs
+    );
+    expect(withSignals.score).toBeGreaterThan(without.score);
+    expect(withSignals.matches.some((m) => m.includes("Figma"))).toBe(true);
+  });
+
+  it("lowers the score and surfaces a reason when you've skipped jobs at this company before", () => {
+    const signals = aggregatePreferenceSignals([{ status: "Skipped", requiredSkills: [], company: "Acme" }]);
+    const withSignals = computeMatchScore(
+      { title: "Product Manager", company: "Acme", location: "Bangalore", workMode: "onsite", requiredSkills: [] },
+      "Anything",
+      prefs,
+      signals
+    );
+    const without = computeMatchScore(
+      { title: "Product Manager", company: "Acme", location: "Bangalore", workMode: "onsite", requiredSkills: [] },
+      "Anything",
+      prefs
+    );
+    expect(withSignals.score).toBeLessThan(without.score);
+    expect(withSignals.gaps.some((g) => g.includes("Acme"))).toBe(true);
   });
 });

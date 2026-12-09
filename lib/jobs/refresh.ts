@@ -9,6 +9,7 @@ import { dedupeJobs } from "@/lib/jobs/dedupe";
 import { computeMatchScore } from "@/lib/jobs/matchScore";
 import { cityTierFor, experienceBandFor, estimateFromBaseline, estimateFromComparables } from "@/lib/jobs/salary";
 import { buildComparablesByGroup, type ComparablesByGroup } from "@/lib/jobs/comparables";
+import { aggregatePreferenceSignals, type PreferenceSignals } from "@/lib/jobs/preferenceSignals";
 import { greenhouseSource } from "./sources/greenhouse";
 import { leverSource } from "./sources/lever";
 import { ashbySource } from "./sources/ashby";
@@ -67,10 +68,11 @@ export async function refreshJobs(): Promise<RefreshResult> {
 
   const deduped = dedupeJobs(all);
   const comparablesByGroup = await buildComparablesByGroup();
+  const signals = await buildPreferenceSignals();
 
   let upserted = 0;
   for (const job of deduped) {
-    await upsertJob(job, prefs, resumeText, comparablesByGroup);
+    await upsertJob(job, prefs, resumeText, comparablesByGroup, signals);
     upserted += 1;
   }
 
@@ -80,12 +82,19 @@ export async function refreshJobs(): Promise<RefreshResult> {
   return { fetched: all.length, deduped: deduped.length, upserted, sourceErrors };
 }
 
+/** Jobs you've already made a call on, aggregated once per refresh (not once per job). */
+export async function buildPreferenceSignals(): Promise<PreferenceSignals> {
+  const rows = await db.select({ status: jobs.status, requiredSkills: jobs.requiredSkills, company: jobs.company }).from(jobs);
+  return aggregatePreferenceSignals(rows);
+}
+
 /** Shared by the bulk refresh above and the single-job manual-import flow. */
 export async function upsertJob(
   job: NormalizedJob & { sources?: { name: string; url: string }[] },
   prefs: JobPreferences,
   resumeText: string,
-  comparablesByGroup: ComparablesByGroup
+  comparablesByGroup: ComparablesByGroup,
+  signals: PreferenceSignals
 ): Promise<string> {
   const tier = cityTierFor(job.location, job.workMode);
   const roleCategory: RoleCategory = job.roleCategory ?? "Other";
@@ -105,7 +114,7 @@ export async function upsertJob(
     salaryEstimationReason = estimate.reason;
   }
 
-  const match = computeMatchScore(job, resumeText, prefs);
+  const match = computeMatchScore(job, resumeText, prefs, signals);
 
   const [existing] = await db.select().from(jobs).where(eq(jobs.dedupeKey, job.dedupeKey)).limit(1);
   const now = nowIso();

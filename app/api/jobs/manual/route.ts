@@ -4,7 +4,7 @@ import { getJobPreferences, getResume } from "@/lib/profile";
 import { getLLMProvider } from "@/lib/llm";
 import { heuristicExtract, buildManualImportPrompt, parseLLMJobJson } from "@/lib/jobs/manualImport";
 import { buildComparablesByGroup } from "@/lib/jobs/comparables";
-import { upsertJob } from "@/lib/jobs/refresh";
+import { upsertJob, buildPreferenceSignals } from "@/lib/jobs/refresh";
 import { db } from "@/lib/db/client";
 import { jobs } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
@@ -45,7 +45,8 @@ export async function POST(req: Request) {
     const prefs = getJobPreferences();
     const resumeText = await getResume();
     const comparables = await buildComparablesByGroup();
-    const id = await upsertJob(job, prefs, resumeText, comparables);
+    const signals = await buildPreferenceSignals();
+    const id = await upsertJob(job, prefs, resumeText, comparables, signals);
     const [saved] = await db.select().from(jobs).where(eq(jobs.id, id)).limit(1);
     return saved;
   }
