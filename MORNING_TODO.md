@@ -15,6 +15,7 @@ Things only you can finish, roughly in the order you'll hit them.
 (none yet — appended here as they happen)
 
 ## Nice-to-haves not built tonight
+- Gmail/Calendar API calls (via the `googleapis` SDK) don't go through the shared 1-hour `httpCache` the way the Jobs/GitHub fetchers do — only relevant once you turn mock mode off, since they're untested live tonight anyway. If you hit Gmail/Calendar rate limits in daily use, add a cache wrapper around `lib/google/gmail.ts` / `lib/google/calendar.ts` the same way `lib/cache/httpCache.ts` wraps the Jobs/GitHub fetches.
 - Email priority's "you've replied to this sender before" signal is hardcoded in mock mode and not implemented for live Gmail (would need an `in:sent` scan to build a real sender history) — currently always false in live mode.
 - Google OAuth (`npm run auth:google`) couldn't be tested against a real Google account tonight — no OAuth client existed yet. Test it once you've done the Google Cloud Console setup in SETUP.md.
 

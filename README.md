@@ -1,5 +1,41 @@
 # Command Center
 
-A personal career and productivity dashboard: job search, application kit, GitHub project tracker, email/calendar triage, and a content studio — all running on local mock data by default, switching to real free-tier data sources once credentials are added.
+A personal career and productivity dashboard for a job search in product management / software engineering: job aggregation, an application kit (cover letters, screening answers, cold emails), a GitHub project tracker, email/calendar triage, and a content studio for job-search posts — all running on local mock data by default, switching to real free-tier data sources once you add credentials.
 
-See `SETUP.md` for setup once the app is built out on `feature/command-center-v1`.
+Everything here runs locally. Nothing is ever sent, posted or submitted automatically — the app only drafts; you copy, paste, approve or click "post" yourself.
+
+## Quick start
+
+```powershell
+npm install
+npm run seed      # applies the DB schema and seeds mock data
+npm run dev        # http://localhost:3000
+```
+
+That's it — the app works fully on mock data with zero configuration. To switch any module to real data, see `SETUP.md`.
+
+## Scripts
+
+| Script | What it does |
+| --- | --- |
+| `npm run dev` | Starts the app locally |
+| `npm run seed` | Applies DB migrations and seeds mock data (safe to re-run) |
+| `npm run refresh` | Runs every data fetcher once (jobs, GitHub, email, calendar) |
+| `npm run build` | Production build |
+| `npm test` | Unit tests (Vitest) |
+| `npm run e2e` | Playwright smoke test (builds + starts the app itself) |
+| `npm run typecheck` | `tsc --noEmit` |
+| `npm run lint` | ESLint |
+| `npm run auth:google` | One-time Google OAuth setup for Gmail/Calendar (see `SETUP.md`) |
+
+## Architecture
+
+- **Next.js 15 (App Router) + TypeScript (strict) + Tailwind**, with hand-authored shadcn/ui-style components in `components/ui/`.
+- **SQLite via `@libsql/client` + Drizzle ORM** (`data/app.db`, gitignored). Schema in `lib/db/schema.ts`, migrations in `drizzle/`.
+- **Personal data** lives only in `data/profile/` (gitignored) and `.env` (gitignored). Sample/placeholder copies are committed under `data/profile.example/` and loaded automatically until you add your own.
+- **Pluggable `LLMProvider`** (`lib/llm/`): `mock` (canned text, default), `ollama` (local, free), `copy-prompt` (builds a ready-to-paste prompt + a paste-back box, for using a chat subscription instead of an API). Every generated item also has a no-LLM fill-in-the-blank **template** fallback.
+- **Modules**, one folder per domain under `lib/`: `jobs/` (sources, dedupe, filters, salary estimation, match scoring), `kit/` (application kit generation), `github/` (project tracker), `email/` + `google/` (Gmail/Calendar), `posts/` (content studio).
+- **Mock mode** (`MOCK_MODE`, also toggleable in Settings) is a master switch: when on, every module reads from in-repo fixtures instead of the network, so the app is fully usable and testable offline.
+- External calls are cached in a shared `http_cache` DB table for 1 hour and tagged with a descriptive User-Agent; each data source is isolated so one broken fetch never breaks the rest of a page.
+
+See `PLAN.md` for the original file-structure/schema plan, `DECISIONS.md` for judgment calls made while building this, and `STATUS.md` for what's done and what's known to be incomplete.
