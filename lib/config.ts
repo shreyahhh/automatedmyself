@@ -23,6 +23,10 @@ export const config = {
   adzunaAppKey: process.env.ADZUNA_APP_KEY ?? "",
   googleClientId: process.env.GOOGLE_CLIENT_ID ?? "",
   googleClientSecret: process.env.GOOGLE_CLIENT_SECRET ?? "",
+  supabaseUrl: process.env.SUPABASE_URL ?? "",
+  supabaseServiceRoleKey: process.env.SUPABASE_SERVICE_ROLE_KEY ?? "",
+  documentsBucket: process.env.SUPABASE_DOCUMENTS_BUCKET ?? "documents",
+  documentsPin: process.env.DOCUMENTS_PIN ?? "",
   timezone: "Asia/Kolkata",
   cacheTtlMs: 60 * 60 * 1000,
 };

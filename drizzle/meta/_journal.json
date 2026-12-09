@@ -8,6 +8,13 @@
       "when": 1796766090287,
       "tag": "0000_serious_dragon_man",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1796852963897,
+      "tag": "0001_bored_spectrum",
+      "breakpoints": true
     }
   ]
 }

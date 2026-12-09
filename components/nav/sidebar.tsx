@@ -13,6 +13,7 @@ import {
   Settings,
   BookMarked,
   BarChart3,
+  Vault,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -21,6 +22,7 @@ const links = [
   { href: "/jobs", label: "Jobs", icon: Briefcase },
   { href: "/analytics", label: "Analytics", icon: BarChart3 },
   { href: "/answers", label: "Answer Bank", icon: BookMarked },
+  { href: "/documents", label: "Documents", icon: Vault },
   { href: "/projects", label: "Projects", icon: FolderGit2 },
   { href: "/email", label: "Email", icon: Mail },
   { href: "/calendar", label: "Calendar", icon: CalendarDays },

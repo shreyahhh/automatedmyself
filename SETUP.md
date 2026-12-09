@@ -91,6 +91,31 @@ The app only ever **reads** Gmail/Calendar and **creates Gmail drafts** — it n
 
 ---
 
+## 5. Supabase (free tier — private document storage for ID cards, marksheets, etc.)
+
+This is the **Documents** page: a place to upload sensitive personal files that stays out of git entirely. The app never stores the file bytes locally or in this repo — only a filename/category/size record in your local DB; the actual file lives in a private bucket in your own Supabase project.
+
+1. Go to https://supabase.com, sign up free (no card), and create a new project (pick any name/region/password — you won't need the DB password for this).
+2. **Project Settings → Data API** (or **API** in older dashboards): copy the **Project URL**.
+3. **Project Settings → API Keys**: copy the **service_role** key (not the `anon`/public one — the service role key is what lets the app's server-side code manage the bucket without building full user auth; it must never be put anywhere a browser can read it, which is why it only ever lives in `.env` and server-only route handlers).
+4. **Storage** (left sidebar) → **New bucket** → name it `documents` (or anything, then match it below) → **leave "Public bucket" turned OFF**. This is the step that actually keeps your files private — double-check it after creating the bucket.
+5. In `.env`:
+   ```
+   SUPABASE_URL=https://your-project-ref.supabase.co
+   SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
+   SUPABASE_DOCUMENTS_BUCKET=documents
+   ```
+6. Pick a passcode and set it too:
+   ```
+   DOCUMENTS_PIN=some-passcode-only-you-know
+   ```
+   The Documents page stays locked behind this passcode (asked once per browser session) even though the rest of the app has no login at all — leave it unset and the page just stays permanently locked rather than defaulting to open.
+7. That's it — no mock mode distinction here, since there's no sensible fixture for "your real ID documents." The page simply won't work until all three `SUPABASE_*` variables and `DOCUMENTS_PIN` are set.
+
+Supported files: PDF, JPEG, PNG, WebP, HEIC, up to 20MB each. Downloads go through a signed URL that expires after 60 seconds — the app never hands out a permanent public link.
+
+---
+
 ## Everything else
 
 Greenhouse, Lever, Ashby, Remotive, RemoteOK and Hacker News "Who is hiring" need no setup or keys at all — they're on by default once mock mode is off. `data/companies.yaml` lists which companies the Greenhouse/Lever/Ashby adapters check; add, remove or fix slugs there (a 404 for one company only skips that company, it won't break the rest of the refresh).

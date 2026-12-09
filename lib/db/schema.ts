@@ -118,6 +118,17 @@ export const settings = sqliteTable("settings", {
   value: text("value").notNull(),
 });
 
+export const documents = sqliteTable("documents", {
+  id: text("id").primaryKey(),
+  filename: text("filename").notNull(),
+  category: text("category").notNull().default("Other"), // Identity|Education|Financial|Other
+  notes: text("notes"),
+  storagePath: text("storage_path").notNull(), // path inside the private Supabase Storage bucket
+  mimeType: text("mime_type").notNull(),
+  sizeBytes: integer("size_bytes").notNull(),
+  uploadedAt: text("uploaded_at").notNull(),
+});
+
 export const httpCache = sqliteTable("http_cache", {
   id: text("id").primaryKey(),
   cacheKey: text("cache_key").notNull().unique(),
