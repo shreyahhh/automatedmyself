@@ -10,7 +10,7 @@ import { FiltersBar } from "@/components/jobs/filters-bar";
 import type { jobs as jobsTable } from "@/lib/db/schema";
 import type { JobPreferences } from "@/lib/profile";
 
-type JobRow = typeof jobsTable.$inferSelect;
+type JobRow = typeof jobsTable.$inferSelect & { needsFollowUp?: boolean };
 
 const STATUSES = ["New", "Interested", "Applied", "Interviewing", "Offer", "Rejected", "Skipped"];
 
@@ -145,17 +145,24 @@ export function JobsTable() {
                 ))}
               </TableCell>
               <TableCell>
-                <Select
-                  className="h-8 w-32 text-xs"
-                  value={job.status}
-                  onChange={(e) => updateStatus(job.id, e.target.value)}
-                >
-                  {STATUSES.map((s) => (
-                    <option key={s} value={s}>
-                      {s}
-                    </option>
-                  ))}
-                </Select>
+                <div className="flex items-center gap-2">
+                  <Select
+                    className="h-8 w-32 text-xs"
+                    value={job.status}
+                    onChange={(e) => updateStatus(job.id, e.target.value)}
+                  >
+                    {STATUSES.map((s) => (
+                      <option key={s} value={s}>
+                        {s}
+                      </option>
+                    ))}
+                  </Select>
+                  {job.needsFollowUp && (
+                    <Badge variant="warning" title="Applied 7+ days ago with no reply">
+                      Follow up
+                    </Badge>
+                  )}
+                </div>
               </TableCell>
             </TableRow>
           ))}

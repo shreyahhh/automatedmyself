@@ -2,9 +2,7 @@ import { db } from "@/lib/db/client";
 import { jobs, emails, calendarEvents, projects, posts } from "@/lib/db/schema";
 import { getActiveFilters } from "@/lib/jobs/activeFilters";
 import { filterJobs, preferencesToFilterOptions } from "@/lib/jobs/filters";
-import { hoursSince } from "@/lib/time";
-
-const FOLLOW_UP_DAYS = 7;
+import { isFollowUpDue } from "@/lib/jobs/followUp";
 
 export async function getDashboardData() {
   const [allJobs, allEmails, allEvents, allProjects, allPosts] = await Promise.all([
@@ -21,14 +19,7 @@ export async function getDashboardData() {
     .sort((a, b) => b.matchScore - a.matchScore)
     .slice(0, 10);
 
-  const needsFollowUp = allJobs.filter((job) => {
-    if (job.status !== "Applied") return false;
-    if (!job.statusUpdatedAt || hoursSince(job.statusUpdatedAt) < FOLLOW_UP_DAYS * 24) return false;
-    const repliedSince = allEmails.some(
-      (e) => e.linkedJobId === job.id && new Date(e.receivedAt).getTime() > new Date(job.statusUpdatedAt!).getTime()
-    );
-    return !repliedSince;
-  });
+  const needsFollowUp = allJobs.filter((job) => isFollowUpDue(job, allEmails));
 
   const topEmails = [...allEmails].sort((a, b) => b.priorityScore - a.priorityScore).slice(0, 5);
 

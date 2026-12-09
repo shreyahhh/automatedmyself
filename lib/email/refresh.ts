@@ -6,7 +6,7 @@ import { getSettings } from "@/lib/settings";
 import { computeEmailPriority, isNewsletterOrPromo } from "@/lib/email/priority";
 import { summarize, templateReply } from "@/lib/email/replyTemplate";
 import { MOCK_EMAILS, MOCK_CALENDAR_EVENTS, hoursAgoIso } from "@/lib/email/mock";
-import { listRecentMessages } from "@/lib/google/gmail";
+import { listRecentMessages, listSentRecipients } from "@/lib/google/gmail";
 import { listUpcomingEvents } from "@/lib/google/calendar";
 
 const PIPELINE_STATUSES = ["Applied", "Interviewing", "Offer"];
@@ -27,8 +27,15 @@ export async function refreshEmails(): Promise<EmailRefreshResult> {
   const sourceErrors: string[] = [];
   const jobCompanies = await activeJobCompanies();
   const companyNames = jobCompanies.map((j) => j.company);
-  // Mock mode assumes one prior reply thread; live mode would need a `in:sent` scan — kept simple for now.
+  // Mock mode assumes one prior reply thread; live mode scans `in:sent` for real recipients.
   const repliedToSenders = new Set<string>(settings.mockMode ? ["arjun.mehta@example.com"] : []);
+  if (!settings.mockMode) {
+    try {
+      for (const recipient of await listSentRecipients(100)) repliedToSenders.add(recipient);
+    } catch (err) {
+      sourceErrors.push((err as Error).message);
+    }
+  }
 
   let raw: { gmailId: string; threadId: string; subject: string; from: string; snippet: string; labelIds: string[]; receivedAt: string }[];
 

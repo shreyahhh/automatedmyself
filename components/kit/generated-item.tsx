@@ -1,13 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Select } from "@/components/ui/select";
 import type { generatedContent } from "@/lib/db/schema";
 
-type ContentRow = typeof generatedContent.$inferSelect;
+type ContentRow = typeof generatedContent.$inferSelect & { referencedBullets?: string[] };
 
 export interface GeneratedItemProps {
   jobId: string;
@@ -23,6 +24,7 @@ export interface GeneratedItemProps {
 }
 
 export function GeneratedItem({ jobId, kind, questionId, question, label, items, factual, allowReuse, tone, onChanged }: GeneratedItemProps) {
+  const router = useRouter();
   const latest = items[0];
   const [draft, setDraft] = useState(latest?.content ?? "");
   const [copyPrompt, setCopyPrompt] = useState<string | null>(null);
@@ -89,13 +91,19 @@ export function GeneratedItem({ jobId, kind, questionId, question, label, items,
 
   async function approve() {
     if (!latest) return;
-    await fetch("/api/kit/approve", {
+    const res = await fetch("/api/kit/approve", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ id: latest.id }),
     });
-    setStatus("Approved" + (latest.question ? " and saved to the Answer Bank." : "."));
+    const data = await res.json();
+    setStatus(
+      "Approved" +
+        (latest.question ? " and saved to the Answer Bank." : "") +
+        (data.jobStatusChanged ? " — job moved to Applied." : "")
+    );
     onChanged();
+    if (data.jobStatusChanged) router.refresh();
   }
 
   return (
@@ -108,6 +116,23 @@ export function GeneratedItem({ jobId, kind, questionId, question, label, items,
       </div>
 
       <Textarea rows={kind === "cover_letter" ? 10 : 4} value={draft} onChange={(e) => setDraft(e.target.value)} />
+
+      {kind === "cover_letter" && latest && (
+        <div className="rounded-md bg-muted p-2 text-xs">
+          <p className="font-medium">Resume bullets this draft seems to reference</p>
+          {latest.referencedBullets && latest.referencedBullets.length > 0 ? (
+            <ul className="mt-1 list-disc pl-4 text-muted-foreground">
+              {latest.referencedBullets.map((b, i) => (
+                <li key={i}>{b}</li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-1 text-muted-foreground">
+              None detected — if this draft cites a specific project, number or claim, double-check it&apos;s actually in your resume.
+            </p>
+          )}
+        </div>
+      )}
 
       <div className="flex flex-wrap items-center gap-2">
         {!factual && (

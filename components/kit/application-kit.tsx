@@ -11,7 +11,7 @@ import { GeneratedItem } from "@/components/kit/generated-item";
 import { STANDARD_QUESTIONS } from "@/lib/kit/questions";
 import type { generatedContent } from "@/lib/db/schema";
 
-type ContentRow = typeof generatedContent.$inferSelect;
+type ContentRow = typeof generatedContent.$inferSelect & { referencedBullets?: string[] };
 type Tone = "concise" | "warm" | "formal";
 
 export function ApplicationKit({ jobId }: { jobId: string }) {

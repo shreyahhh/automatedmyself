@@ -3,6 +3,7 @@ import { getDashboardData } from "@/lib/dashboard/summary";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { JobMiniRow } from "@/components/dashboard/job-mini-row";
+import { WeeklyDigest } from "@/components/dashboard/weekly-digest";
 import { formatIST, relativeTime } from "@/lib/time";
 import { findPillar } from "@/lib/posts/pillars";
 
@@ -17,6 +18,8 @@ export default async function DashboardPage() {
       <p className="text-sm text-muted-foreground">Your morning screen — everything that needs a look today.</p>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <WeeklyDigest />
+
         <Card>
           <CardHeader>
             <CardTitle>New jobs in the last 24h (top {Math.min(10, topNewJobs.length)})</CardTitle>

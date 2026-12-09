@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { computeEmailPriority, isNewsletterOrPromo, parseFromHeader } from "@/lib/email/priority";
 import { summarize, templateReply } from "@/lib/email/replyTemplate";
+import { extractEmailAddresses } from "@/lib/google/gmail";
 
 describe("parseFromHeader", () => {
   it("extracts name and email from a standard From header", () => {
@@ -59,6 +60,24 @@ describe("computeEmailPriority", () => {
   it("credits a prior reply relationship", () => {
     const result = computeEmailPriority({ ...base, fromAddr: "Friend <friend@example.com>", repliedToSenders: new Set(["friend@example.com"]) });
     expect(result.score).toBe(15);
+  });
+});
+
+describe("extractEmailAddresses", () => {
+  it("pulls a single address out of a Name <email> header", () => {
+    expect(extractEmailAddresses("Priya Sharma <priya@razorpay.com>")).toEqual(["priya@razorpay.com"]);
+  });
+
+  it("handles multiple comma-separated recipients and lowercases addresses", () => {
+    expect(extractEmailAddresses("A <A@Example.com>, B <b@example.com>")).toEqual(["a@example.com", "b@example.com"]);
+  });
+
+  it("dedupes repeated addresses", () => {
+    expect(extractEmailAddresses("a@example.com, a@example.com")).toEqual(["a@example.com"]);
+  });
+
+  it("returns an empty array when there's no address", () => {
+    expect(extractEmailAddresses("")).toEqual([]);
   });
 });
 

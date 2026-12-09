@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Select } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 
@@ -9,6 +9,10 @@ const STATUSES = ["New", "Interested", "Applied", "Interviewing", "Offer", "Reje
 export function StatusControl({ jobId, initialStatus }: { jobId: string; initialStatus: string }) {
   const [status, setStatus] = useState(initialStatus);
   const [saving, setSaving] = useState(false);
+
+  // Picks up a status change made elsewhere on the page (e.g. auto-"Applied" on cover-letter
+  // approval), which arrives via a server re-render (router.refresh()) rather than our own state.
+  useEffect(() => setStatus(initialStatus), [initialStatus]);
 
   async function update(next: string) {
     setStatus(next);

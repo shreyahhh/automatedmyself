@@ -12,12 +12,14 @@ import {
   UserCircle,
   Settings,
   BookMarked,
+  BarChart3,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const links = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard },
   { href: "/jobs", label: "Jobs", icon: Briefcase },
+  { href: "/analytics", label: "Analytics", icon: BarChart3 },
   { href: "/answers", label: "Answer Bank", icon: BookMarked },
   { href: "/projects", label: "Projects", icon: FolderGit2 },
   { href: "/email", label: "Email", icon: Mail },
