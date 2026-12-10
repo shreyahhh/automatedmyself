@@ -59,6 +59,10 @@ Judgment calls made while building, and why.
 - The adjustment is capped (±12 skills, ±8 company) rather than left to grow unbounded with history — a handful of applications shouldn't let one skill or company swing a job from a 50 to a 90; it nudges, it doesn't override the base keyword/role/location score.
 - Known approximation: when refreshing an *existing* job that already has a real status (e.g. re-running refresh on a job you've marked Applied), that job's own skills/company contribute to the very signals used to recompute its own score — a small self-reinforcing loop. Not worth excluding the current job from its own batch's signals (would require per-job signal recomputation, undoing the point of batching), and the effect is bounded by the same cap as everything else, so left as-is rather than engineered around.
 
+## Skill-gap tracker (this session)
+- Counts gaps across **every** tracked job regardless of status, not just ones you've pursued — the point is "what does the market keep asking for that I don't have," which is informative even from jobs you skipped or that are still New.
+- Reused the `FunnelChart` bar component as-is (passing skill name into its generically-named `status` field) rather than generalizing/renaming its prop for a second use case — it's an internal prop on a one-off chart component, not worth a rename churn across already-shipped, tested code for cosmetic generality.
+
 ## Post studio
 - "Generate this week's calendar" always uses the no-LLM template path (not the configured LLM provider), since it creates 7 drafts in one click — doing that with live Ollama calls would be slow and, in copy-prompt mode, would require 7 separate copy/paste round trips. Individual posts can still be regenerated with the real LLM provider afterward.
 - "Today's build update" pulls only real commit-count data already computed by the Phase 4 GitHub tracker (never invented numbers) and is deterministic even in "Generate" mode — the LLM is only asked to phrase it, with the actual commit activity given as the one source of truth in the prompt.

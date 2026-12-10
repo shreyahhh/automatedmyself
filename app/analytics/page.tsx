@@ -1,15 +1,20 @@
 import { db } from "@/lib/db/client";
 import { jobs, emails } from "@/lib/db/schema";
 import { computeFunnel, computeResponseStats } from "@/lib/jobs/analytics";
+import { computeSkillGaps } from "@/lib/jobs/skillGaps";
+import { extractSkills } from "@/lib/jobs/classify";
+import { getResume } from "@/lib/profile";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { FunnelChart } from "@/components/analytics/funnel-chart";
 
 export const dynamic = "force-dynamic";
 
 export default async function AnalyticsPage() {
-  const [allJobs, allEmails] = await Promise.all([db.select().from(jobs), db.select().from(emails)]);
+  const [allJobs, allEmails, resumeText] = await Promise.all([db.select().from(jobs), db.select().from(emails), getResume()]);
   const funnel = computeFunnel(allJobs);
   const response = computeResponseStats(allJobs, allEmails);
+  const resumeSkills = new Set(extractSkills(resumeText).map((s) => s.toLowerCase()));
+  const skillGaps = computeSkillGaps(allJobs, resumeSkills).slice(0, 8);
 
   return (
     <div className="flex flex-col gap-4">
@@ -60,6 +65,26 @@ export default async function AnalyticsPage() {
         </CardHeader>
         <CardContent>
           <FunnelChart stages={funnel} />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Top skill gaps</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {skillGaps.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              No gaps to show yet — either no jobs tracked, or your resume already covers everything they ask for.
+            </p>
+          ) : (
+            <>
+              <p className="mb-3 text-xs text-muted-foreground">
+                Skills that show up in your tracked jobs but aren&apos;t in your resume, most common first — what to actually learn next.
+              </p>
+              <FunnelChart stages={skillGaps.map((g) => ({ status: `${g.skill} (${Math.round(g.pctOfJobs * 100)}%)`, count: g.count }))} />
+            </>
+          )}
         </CardContent>
       </Card>
     </div>
