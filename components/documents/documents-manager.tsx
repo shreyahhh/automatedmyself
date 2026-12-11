@@ -10,6 +10,8 @@ import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
+import { SkeletonList } from "@/components/ui/skeleton";
+import { useToast } from "@/components/ui/toast";
 import { relativeTime } from "@/lib/time";
 import { DOCUMENT_CATEGORIES, formatFileSize, validateDocumentUpload } from "@/lib/documents/validate";
 import type { documents as documentsTable } from "@/lib/db/schema";
@@ -18,6 +20,7 @@ type DocumentRow = typeof documentsTable.$inferSelect;
 
 export function DocumentsManager() {
   const router = useRouter();
+  const { toast } = useToast();
   const [docs, setDocs] = useState<DocumentRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [category, setCategory] = useState<string>(DOCUMENT_CATEGORIES[0]);
@@ -63,12 +66,13 @@ export function DocumentsManager() {
     const res = await fetch("/api/documents", { method: "POST", body: form });
     const data = await res.json();
     if (res.ok) {
-      setStatus("Uploaded.");
+      setStatus("");
+      toast("Uploaded");
       setFile(null);
       setNotes("");
       await load();
     } else {
-      setStatus(data.error ?? "Upload failed.");
+      toast(data.error ?? "Upload failed", "error");
     }
     setBusy(false);
   }
@@ -80,6 +84,7 @@ export function DocumentsManager() {
     }
     setConfirmingDelete(null);
     await fetch(`/api/documents/${id}`, { method: "DELETE" });
+    toast("Document deleted");
     await load();
   }
 
@@ -100,8 +105,8 @@ export function DocumentsManager() {
         <CardContent>
           <form onSubmit={upload} className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
             <div className="flex flex-col gap-1">
-              <Label>Category</Label>
-              <Select className="w-36" value={category} onChange={(e) => setCategory(e.target.value)}>
+              <Label htmlFor="doc-category">Category</Label>
+              <Select id="doc-category" className="w-36" value={category} onChange={(e) => setCategory(e.target.value)}>
                 {DOCUMENT_CATEGORIES.map((c) => (
                   <option key={c} value={c}>
                     {c}
@@ -110,12 +115,13 @@ export function DocumentsManager() {
               </Select>
             </div>
             <div className="flex flex-col gap-1">
-              <Label>Notes (optional)</Label>
-              <Input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="e.g. Aadhaar, expires 2030" />
+              <Label htmlFor="doc-notes">Notes (optional)</Label>
+              <Input id="doc-notes" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="e.g. Aadhaar, expires 2030" />
             </div>
             <div className="flex flex-col gap-1">
-              <Label>File (PDF or image, up to 20MB)</Label>
+              <Label htmlFor="doc-file">File (PDF or image, up to 20MB)</Label>
               <input
+                id="doc-file"
                 type="file"
                 accept="application/pdf,image/jpeg,image/png,image/webp,image/heic"
                 onChange={(e) => setFile(e.target.files?.[0] ?? null)}
@@ -139,6 +145,7 @@ export function DocumentsManager() {
           <CardTitle>Your documents ({docs.length})</CardTitle>
         </CardHeader>
         <CardContent>
+          {loading && <SkeletonList rows={3} />}
           {!loading && docs.length === 0 && <EmptyState icon={FolderLock} title="Nothing uploaded yet" />}
           <div className="flex flex-col divide-y divide-border">
             {docs.map((d) => (
