@@ -16,11 +16,13 @@ export function FunnelChart({ stages }: { stages: FunnelStage[] }) {
           <div key={s.status} className="flex items-center gap-3" title={`${s.status}: ${s.count}`}>
             <span className="w-24 shrink-0 text-xs text-muted-foreground">{s.status}</span>
             <div className="h-5 flex-1 overflow-hidden rounded-sm bg-muted">
-              <div className="flex h-full items-center justify-end bg-primary px-1.5" style={{ width: `${pct}%` }}>
-                {labelFitsInside && (
-                  <span className="text-[11px] font-medium tabular-nums text-primary-foreground">{s.count}</span>
-                )}
-              </div>
+              {pct > 0 && (
+                <div className="flex h-full items-center justify-end bg-primary px-1.5" style={{ width: `${pct}%` }}>
+                  {labelFitsInside && (
+                    <span className="text-[11px] font-medium tabular-nums text-primary-foreground">{s.count}</span>
+                  )}
+                </div>
+              )}
             </div>
             {!labelFitsInside && <span className="w-6 shrink-0 text-right text-xs tabular-nums text-foreground">{s.count}</span>}
           </div>

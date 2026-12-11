@@ -7,7 +7,7 @@ import { extractSkills } from "@/lib/jobs/classify";
 import { getResume } from "@/lib/profile";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
-import { AnimatedNumber } from "@/components/ui/animated-number";
+import { EmptyState } from "@/components/ui/empty-state";
 import { FunnelChart } from "@/components/analytics/funnel-chart";
 
 export const dynamic = "force-dynamic";
@@ -29,9 +29,7 @@ export default async function AnalyticsPage() {
             <CardTitle>Response rate</CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="font-mono text-3xl font-bold tracking-tight">
-              <AnimatedNumber value={Math.round(response.responseRate * 100)} suffix="%" />
-            </p>
+            <p className="font-mono text-3xl font-bold tracking-tight">{Math.round(response.responseRate * 100)}%</p>
             <p className="text-xs text-muted-foreground">
               {response.respondedCount} of {response.totalApplied} applied-or-further jobs got at least one linked email.
             </p>
@@ -44,11 +42,7 @@ export default async function AnalyticsPage() {
           </CardHeader>
           <CardContent>
             <p className="font-mono text-3xl font-bold tracking-tight">
-              {response.medianDaysToFirstReply != null ? (
-                <AnimatedNumber value={response.medianDaysToFirstReply} decimals={1} suffix="d" />
-              ) : (
-                "—"
-              )}
+              {response.medianDaysToFirstReply != null ? `${response.medianDaysToFirstReply.toFixed(1)}d` : "—"}
             </p>
             <p className="text-xs text-muted-foreground">
               Only across jobs still in &quot;Applied&quot; status, where the applied date is known for certain.
@@ -61,9 +55,7 @@ export default async function AnalyticsPage() {
             <CardTitle>Total tracked</CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="font-mono text-3xl font-bold tracking-tight">
-              <AnimatedNumber value={allJobs.length} />
-            </p>
+            <p className="font-mono text-3xl font-bold tracking-tight">{allJobs.length}</p>
             <p className="text-xs text-muted-foreground">Jobs in your pipeline across every status.</p>
           </CardContent>
         </Card>
@@ -84,9 +76,7 @@ export default async function AnalyticsPage() {
         </CardHeader>
         <CardContent>
           {skillGaps.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              No gaps to show yet — either no jobs tracked, or your resume already covers everything they ask for.
-            </p>
+            <EmptyState title="No gaps to show yet" description="Either no jobs tracked, or your resume already covers everything they ask for." />
           ) : (
             <>
               <p className="mb-3 text-xs text-muted-foreground">
