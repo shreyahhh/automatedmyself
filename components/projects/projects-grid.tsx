@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback } from "react";
 import { FolderGit2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Skeleton } from "@/components/ui/skeleton";
 import { ProjectCard } from "@/components/projects/project-card";
 import type { projects as projectsTable } from "@/lib/db/schema";
 
@@ -11,13 +12,16 @@ type ProjectRow = typeof projectsTable.$inferSelect;
 
 export function ProjectsGrid() {
   const [projects, setProjects] = useState<ProjectRow[]>([]);
+  const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [msg, setMsg] = useState("");
 
   const load = useCallback(async () => {
+    setLoading(true);
     const res = await fetch("/api/projects");
     const data = await res.json();
     setProjects(data.projects);
+    setLoading(false);
   }, []);
 
   useEffect(() => {
@@ -41,14 +45,21 @@ export function ProjectsGrid() {
         </Button>
         <span className="text-xs text-muted-foreground">{msg}</span>
       </div>
-      {projects.length === 0 && (
+      {loading ? (
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <Skeleton key={i} className="h-64" />
+          ))}
+        </div>
+      ) : projects.length === 0 ? (
         <EmptyState icon={FolderGit2} title="No projects yet" description="Click refresh to pull in your active GitHub repos." />
+      ) : (
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {projects.map((p) => (
+            <ProjectCard key={p.id} project={p} onChanged={load} />
+          ))}
+        </div>
       )}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {projects.map((p) => (
-          <ProjectCard key={p.id} project={p} onChanged={load} />
-        ))}
-      </div>
     </div>
   );
 }

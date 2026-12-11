@@ -1,10 +1,15 @@
 function colorFor(count: number): string {
   if (count === 0) return "bg-muted";
-  if (count === 1) return "bg-emerald-300 dark:bg-emerald-800";
-  if (count <= 3) return "bg-emerald-500 dark:bg-emerald-600";
-  return "bg-emerald-700 dark:bg-emerald-400";
+  if (count === 1) return "bg-success/30";
+  if (count <= 3) return "bg-success/60";
+  return "bg-success";
 }
 
+/**
+ * Purely decorative sparkline — the one data point worth reading (last commit) is already
+ * surfaced as text next to this in ProjectCard, so this is aria-hidden rather than making
+ * 90 individual cells keyboard-focusable, which would turn one card into 90 tab stops.
+ */
 export function CommitHeatmap({ data }: { data: { date: string; count: number }[] }) {
   const byDate = new Map(data.map((d) => [d.date, d.count]));
   const days: { date: string; count: number }[] = [];
@@ -15,7 +20,7 @@ export function CommitHeatmap({ data }: { data: { date: string; count: number }[
   }
 
   return (
-    <div className="flex flex-wrap gap-0.5" aria-label="90-day commit heatmap">
+    <div className="flex flex-wrap gap-0.5" aria-hidden="true">
       {days.map((d) => (
         <div
           key={d.date}
