@@ -4,8 +4,10 @@ import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { useToast } from "@/components/ui/toast";
 
 export function WeeklyDigest() {
+  const { toast } = useToast();
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
   const [status, setStatus] = useState("");
@@ -29,25 +31,36 @@ export function WeeklyDigest() {
   }
 
   return (
-    <Card className="lg:col-span-2">
+    <Card>
       <CardHeader className="flex-row items-center justify-between gap-4">
-        <CardTitle>Weekly digest (email to yourself)</CardTitle>
+        <CardTitle>Weekly digest</CardTitle>
         <Button size="sm" onClick={generate} disabled={busy}>
           {busy ? "Building…" : "Generate"}
         </Button>
       </CardHeader>
-      {body && (
+      {body ? (
         <CardContent className="flex flex-col gap-2">
           <p className="text-xs font-medium text-muted-foreground">Subject: {subject}</p>
-          <Textarea rows={12} readOnly value={body} />
+          <Textarea rows={8} readOnly value={body} />
           <div className="flex flex-wrap items-center gap-2">
-            <Button size="sm" variant="outline" onClick={() => navigator.clipboard.writeText(body)}>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                navigator.clipboard.writeText(body);
+                toast("Copied digest to clipboard");
+              }}
+            >
               Copy
             </Button>
             <span className="text-xs text-muted-foreground" aria-live="polite">
               {status}
             </span>
           </div>
+        </CardContent>
+      ) : (
+        <CardContent>
+          <p className="text-xs text-muted-foreground">Email yourself a summary of this week&apos;s pipeline.</p>
         </CardContent>
       )}
     </Card>
