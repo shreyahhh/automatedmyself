@@ -13,6 +13,8 @@ function boolEnv(name: string, fallback: boolean): boolean {
 }
 
 export const config = {
+  appName: process.env.APP_NAME ?? "Command Center",
+  appTagline: process.env.APP_TAGLINE ?? "Personal career and productivity dashboard",
   mockMode: boolEnv("MOCK_MODE", true),
   llmProvider: (process.env.LLM_PROVIDER ?? "mock") as "mock" | "ollama" | "copy-prompt",
   ollamaBaseUrl: process.env.OLLAMA_BASE_URL ?? "http://localhost:11434",
@@ -21,6 +23,10 @@ export const config = {
   githubUsername: process.env.GITHUB_USERNAME ?? "",
   adzunaAppId: process.env.ADZUNA_APP_ID ?? "",
   adzunaAppKey: process.env.ADZUNA_APP_KEY ?? "",
+  joobleApiKey: process.env.JOOBLE_API_KEY ?? "",
+  careerjetAffid: process.env.CAREERJET_AFFID ?? "",
+  googleSearchApiKey: process.env.GOOGLE_SEARCH_API_KEY ?? "",
+  googleSearchEngineId: process.env.GOOGLE_SEARCH_ENGINE_ID ?? "",
   googleClientId: process.env.GOOGLE_CLIENT_ID ?? "",
   googleClientSecret: process.env.GOOGLE_CLIENT_SECRET ?? "",
   supabaseUrl: process.env.SUPABASE_URL ?? "",

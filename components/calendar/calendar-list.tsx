@@ -2,9 +2,11 @@
 
 import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
+import { CalendarDays } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 import { formatIST } from "@/lib/time";
 import type { calendarEvents as calendarTable, jobs as jobsTable } from "@/lib/db/schema";
 
@@ -41,7 +43,9 @@ export function CalendarList() {
         {refreshing ? "Refreshing…" : "Refresh calendar"}
       </Button>
 
-      {events.length === 0 && <p className="text-sm text-muted-foreground">No events in the next 7 days — click refresh.</p>}
+      {events.length === 0 && (
+        <EmptyState icon={CalendarDays} title="No events in the next 7 days" description="Click refresh to pull from your calendar." />
+      )}
 
       {events.map((event) => {
         const job = event.linkedJobId ? jobs[event.linkedJobId] : undefined;

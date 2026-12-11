@@ -4,6 +4,8 @@ import { db } from "@/lib/db/client";
 import { jobs } from "@/lib/db/schema";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { PageHeader } from "@/components/ui/page-header";
+import { AnimatedNumber } from "@/components/ui/animated-number";
 import { StatusControl } from "@/components/jobs/status-control";
 import { relativeTime, formatIST } from "@/lib/time";
 import { ApplicationKit } from "@/components/kit/application-kit";
@@ -20,15 +22,15 @@ export default async function JobDetailPage({ params }: { params: Promise<{ id: 
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <h1 className="text-xl font-semibold">{job.title}</h1>
-          <p className="text-sm text-muted-foreground">
-            {job.company} · {job.location ?? "Location unknown"} · <Badge variant="outline">{job.workMode}</Badge>
-          </p>
-        </div>
-        <StatusControl jobId={job.id} initialStatus={job.status} />
-      </div>
+      <PageHeader
+        title={job.title}
+        description={
+          <span className="inline-flex items-center gap-2">
+            {job.company} · {job.location ?? "Location unknown"} <Badge variant="outline">{job.workMode}</Badge>
+          </span>
+        }
+        actions={<StatusControl jobId={job.id} initialStatus={job.status} />}
+      />
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         <Card>
@@ -58,7 +60,12 @@ export default async function JobDetailPage({ params }: { params: Promise<{ id: 
 
         <Card>
           <CardHeader>
-            <CardTitle>Match score: {job.matchScore}</CardTitle>
+            <CardTitle className="flex items-baseline gap-1.5">
+              Match score:
+              <span className="font-mono text-base font-bold text-primary">
+                <AnimatedNumber value={job.matchScore} />
+              </span>
+            </CardTitle>
           </CardHeader>
           <CardContent className="text-sm">
             {matchReasons?.matches.map((m, i) => (

@@ -39,3 +39,14 @@ That's it — the app works fully on mock data with zero configuration. To switc
 - External calls are cached in a shared `http_cache` DB table for 1 hour and tagged with a descriptive User-Agent; each data source is isolated so one broken fetch never breaks the rest of a page.
 
 See `PLAN.md` for the original file-structure/schema plan, `DECISIONS.md` for judgment calls made while building this, and `STATUS.md` for what's done and what's known to be incomplete.
+
+## Using this as a template
+
+This was built as one person's job-search dashboard, but the module/data/UI patterns are generic enough to fork for a different personal dashboard. To rebrand and adapt it:
+
+1. **Name and tagline.** Set `APP_NAME` / `APP_TAGLINE` in `.env` — they drive the sidebar, the mobile header, and the page `<title>`. No code changes needed.
+2. **Brand color and dark mode.** Every button, link, active nav item, badge, and focus ring reads from the CSS variables in `app/globals.css` (`--primary`, `--accent`, etc.) — change `--primary`/`--primary-foreground` in both the `:root` and `.dark` blocks to re-skin the whole app in one place. Dark mode itself (the `.dark` class, the toggle in the sidebar, the anti-flash `<script>` in `app/layout.tsx`) needs no changes — it already applies to whatever colors you put there.
+3. **Your own data.** Copy `data/profile.example/` to `data/profile/` and replace the resume/stories/preferences with real ones (or use the in-app Profile page) — see `SETUP.md`.
+4. **Swap or drop modules.** Each domain lives in its own `lib/<module>/` + `components/<module>/` + `app/<module>/page.tsx` + an entry in `components/nav/sidebar.tsx`'s `links` array. Deleting a module means removing those four things; adding one means copying that pattern from the closest existing module (e.g. `projects/` for a simple fetch-and-display module, `kit/` for one with LLM generation).
+5. **Region-specific defaults.** This was built for an India-based job search, so currency formatting (`₹`/INR/LPA), `lib/time.ts`'s `Asia/Kolkata` timezone, `data/salary_baselines.yaml`, and the Adzuna/company-slug assumptions in `data/companies.yaml` are India-specific and were intentionally *not* genericized — adjust those directly if you're adapting this for another market.
+6. **License.** MIT (see `LICENSE`) — fork freely, no attribution required, no warranty.

@@ -2,10 +2,12 @@
 
 import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
+import { Mail } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 import { relativeTime } from "@/lib/time";
 import type { emails as emailsTable, jobs as jobsTable } from "@/lib/db/schema";
 
@@ -75,7 +77,9 @@ export function EmailList() {
         </Button>
       </div>
 
-      {emails.length === 0 && <p className="text-sm text-muted-foreground">No priority emails yet — click refresh.</p>}
+      {emails.length === 0 && (
+        <EmptyState icon={Mail} title="No priority emails yet" description="Click refresh to fetch and rank your inbox." />
+      )}
 
       {emails.map((email) => {
         const job = email.linkedJobId ? jobs[email.linkedJobId] : undefined;

@@ -52,7 +52,40 @@ If Ollama isn't reachable when you try to generate something, the app automatica
 
 ---
 
-## 3. GitHub token (optional — raises the API rate limit for the Projects tracker)
+## 3. Jooble + Careerjet (free — job aggregators with broad Indian-portal coverage)
+
+These two aggregate listings from thousands of job sites each (including most major Indian portals like Naukri/Shine/Monster) under their own agreements with those sites — a legitimate way to get that coverage without scraping those sites directly yourself.
+
+**Jooble:**
+1. Go to https://jooble.org/api/about and request a free API key (issued on request, reviewed per project).
+2. In `.env`:
+   ```
+   JOOBLE_API_KEY=your-key
+   ```
+
+**Careerjet:**
+1. Go to https://www.careerjet.com/partners/api and sign up for a free affiliate API key (non-commercial/personal use).
+2. In `.env`:
+   ```
+   CAREERJET_AFFID=your-affid
+   ```
+
+Both turn themselves on automatically once their key is set. Neither has been run against a real key yet (built against each provider's documented request/response shape, same unverified-until-you-have-a-key caveat as Adzuna) — if a response field doesn't match what's documented here, check `lib/jobs/sources/jooble.ts` / `careerjet.ts` against whatever your account actually returns.
+
+**Google Custom Search** (free, 100 queries/day — official API, not scraping Google's search pages):
+1. Go to https://programmablesearchengine.google.com/, create a new search engine, and configure which sites it searches (e.g. add `naukri.com`, `linkedin.com/jobs`, `indeed.com`, `internshala.com`, or any job board you want covered) — this is where "which sites" is actually decided, not in code.
+2. Copy its **Search engine ID**.
+3. Go to https://console.cloud.google.com/apis/credentials, enable the **Custom Search API**, and create an API key.
+4. In `.env`:
+   ```
+   GOOGLE_SEARCH_API_KEY=your-api-key
+   GOOGLE_SEARCH_ENGINE_ID=your-search-engine-id
+   ```
+5. Search results are snippets, not structured job postings, so title/company/posted-date are a best-effort parse (same caveat as the HN source) — check `lib/jobs/sources/googleSearch.ts` if results look off.
+
+---
+
+## 4. GitHub token (optional — raises the API rate limit for the Projects tracker)
 
 The GitHub REST API works unauthenticated (60 requests/hour), which is enough for a handful of repos. For more headroom:
 
@@ -67,7 +100,7 @@ The GitHub REST API works unauthenticated (60 requests/hour), which is enough fo
 
 ---
 
-## 4. Google OAuth (Gmail readonly + drafts, Calendar readonly)
+## 5. Google OAuth (Gmail readonly + drafts, Calendar readonly)
 
 This uses the free "Desktop app" OAuth flow — no billing needed for personal use at this scale.
 
@@ -89,9 +122,11 @@ This uses the free "Desktop app" OAuth flow — no billing needed for personal u
 
 The app only ever **reads** Gmail/Calendar and **creates Gmail drafts** — it never sends email, and the `gmail.send` scope isn't even requested.
 
+Once this is set up, the Jobs page also gets a **Gmail job alerts** source for free (`lib/jobs/sources/gmailAlerts.ts`) — it scans your inbox for job-alert digest emails (LinkedIn/Naukri/Indeed/Internshala/Shine/Monster) using the `gmail.readonly` scope you already granted above, and pulls out job links. No extra setup, no new permission. Digest emails are unstructured HTML, so titles/companies are a best-effort anchor-text parse (same caveat as the HN source) — it'll miss senders not in that list and occasionally get a title/company split wrong.
+
 ---
 
-## 5. Supabase (free tier — private document storage for ID cards, marksheets, etc.)
+## 6. Supabase (free tier — private document storage for ID cards, marksheets, etc.)
 
 This is the **Documents** page: a place to upload sensitive personal files that stays out of git entirely. The app never stores the file bytes locally or in this repo — only a filename/category/size record in your local DB; the actual file lives in a private bucket in your own Supabase project.
 

@@ -17,10 +17,26 @@ import { remotiveSource } from "./sources/remotive";
 import { remoteOkSource } from "./sources/remoteok";
 import { hnSource } from "./sources/hn";
 import { adzunaSource } from "./sources/adzuna";
+import { joobleSource } from "./sources/jooble";
+import { careerjetSource } from "./sources/careerjet";
+import { googleSearchSource } from "./sources/googleSearch";
+import { gmailAlertsSource } from "./sources/gmailAlerts";
 import { mockJobSource } from "./sources/mock";
 import type { JobSource, NormalizedJob, RoleCategory } from "./sources/types";
 
-const LIVE_SOURCES: JobSource[] = [greenhouseSource, leverSource, ashbySource, remotiveSource, remoteOkSource, hnSource, adzunaSource];
+const LIVE_SOURCES: JobSource[] = [
+  greenhouseSource,
+  leverSource,
+  ashbySource,
+  remotiveSource,
+  remoteOkSource,
+  hnSource,
+  adzunaSource,
+  joobleSource,
+  careerjetSource,
+  googleSearchSource,
+  gmailAlertsSource,
+];
 
 function seniorityToYearsGuess(seniority: string | undefined): number | null {
   switch (seniority) {

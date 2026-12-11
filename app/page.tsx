@@ -1,7 +1,9 @@
 import Link from "next/link";
+import { LayoutDashboard } from "lucide-react";
 import { getDashboardData } from "@/lib/dashboard/summary";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { PageHeader } from "@/components/ui/page-header";
 import { JobMiniRow } from "@/components/dashboard/job-mini-row";
 import { WeeklyDigest } from "@/components/dashboard/weekly-digest";
 import { formatIST, relativeTime } from "@/lib/time";
@@ -14,8 +16,7 @@ export default async function DashboardPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="text-xl font-semibold">Dashboard</h1>
-      <p className="text-sm text-muted-foreground">Your morning screen — everything that needs a look today.</p>
+      <PageHeader icon={LayoutDashboard} title="Dashboard" description="Your morning screen — everything that needs a look today." />
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <WeeklyDigest />

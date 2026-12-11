@@ -66,6 +66,30 @@ export function FiltersBar({ initial, onChange }: { initial: JobPreferences; onC
               ))}
             </Select>
           </div>
+          <div className="flex flex-col gap-1">
+            <Label className="text-xs text-muted-foreground">Salary (INR LPA)</Label>
+            <div className="flex items-center gap-1">
+              <Input
+                type="number"
+                placeholder="Min"
+                className="w-20"
+                defaultValue={prefs.salary_lpa.min ?? ""}
+                onBlur={(e) =>
+                  save({ salary_lpa: { ...prefs.salary_lpa, min: e.target.value ? Number(e.target.value) : null } })
+                }
+              />
+              <span className="text-muted-foreground">–</span>
+              <Input
+                type="number"
+                placeholder="Max"
+                className="w-20"
+                defaultValue={prefs.salary_lpa.max ?? ""}
+                onBlur={(e) =>
+                  save({ salary_lpa: { ...prefs.salary_lpa, max: e.target.value ? Number(e.target.value) : null } })
+                }
+              />
+            </div>
+          </div>
           <Button variant="outline" size="sm" onClick={() => setOpen((o) => !o)}>
             {open ? "Hide filters" : "More filters"}
           </Button>
@@ -94,26 +118,6 @@ export function FiltersBar({ initial, onChange }: { initial: JobPreferences; onC
             <div className="flex flex-col gap-1">
               <Label className="text-xs text-muted-foreground">Work modes</Label>
               <Input defaultValue={csv(prefs.work_modes)} onBlur={(e) => save({ work_modes: parseCsv(e.target.value) })} />
-            </div>
-            <div className="flex flex-col gap-1">
-              <Label className="text-xs text-muted-foreground">Min salary (INR LPA)</Label>
-              <Input
-                type="number"
-                defaultValue={prefs.salary_lpa.min ?? ""}
-                onBlur={(e) =>
-                  save({ salary_lpa: { ...prefs.salary_lpa, min: e.target.value ? Number(e.target.value) : null } })
-                }
-              />
-            </div>
-            <div className="flex flex-col gap-1">
-              <Label className="text-xs text-muted-foreground">Max salary (INR LPA)</Label>
-              <Input
-                type="number"
-                defaultValue={prefs.salary_lpa.max ?? ""}
-                onBlur={(e) =>
-                  save({ salary_lpa: { ...prefs.salary_lpa, max: e.target.value ? Number(e.target.value) : null } })
-                }
-              />
             </div>
             <div className="col-span-2 flex flex-col gap-1 md:col-span-3">
               <Label className="text-xs text-muted-foreground">Blocked companies</Label>

@@ -20,10 +20,11 @@ export interface GeneratedItemProps {
   factual?: boolean;
   allowReuse?: boolean;
   tone: "concise" | "warm" | "formal";
+  soundLikeMe?: boolean;
   onChanged: () => void;
 }
 
-export function GeneratedItem({ jobId, kind, questionId, question, label, items, factual, allowReuse, tone, onChanged }: GeneratedItemProps) {
+export function GeneratedItem({ jobId, kind, questionId, question, label, items, factual, allowReuse, tone, soundLikeMe, onChanged }: GeneratedItemProps) {
   const router = useRouter();
   const latest = items[0];
   const [draft, setDraft] = useState(latest?.content ?? "");
@@ -39,7 +40,15 @@ export function GeneratedItem({ jobId, kind, questionId, question, label, items,
     const res = await fetch("/api/kit/generate", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ jobId, kind, tone, questionId, question, mode: mode === "generate" ? undefined : mode }),
+      body: JSON.stringify({
+        jobId,
+        kind,
+        tone,
+        questionId,
+        question,
+        mode: mode === "generate" ? undefined : mode,
+        soundLikeMe: mode === "generate" ? soundLikeMe : undefined,
+      }),
     });
     const data = await res.json();
     if (data.mode === "copy-prompt") {

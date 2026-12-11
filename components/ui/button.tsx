@@ -1,5 +1,8 @@
+"use client";
+
 import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
+import { animate } from "animejs";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
@@ -33,11 +36,35 @@ export interface ButtonProps
     VariantProps<typeof buttonVariants> {}
 
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant, size, ...props }, ref) => {
+  ({ className, variant, size, onPointerDown, onPointerUp, onPointerLeave, ...props }, ref) => {
+    const innerRef = React.useRef<HTMLButtonElement | null>(null);
+
+    function setRefs(node: HTMLButtonElement | null) {
+      innerRef.current = node;
+      if (typeof ref === "function") ref(node);
+      else if (ref) ref.current = node;
+    }
+
+    function press(e: React.PointerEvent<HTMLButtonElement>) {
+      if (innerRef.current) animate(innerRef.current, { scale: 0.96, duration: 100, ease: "outQuad" });
+      onPointerDown?.(e);
+    }
+    function release(e: React.PointerEvent<HTMLButtonElement>) {
+      if (innerRef.current) animate(innerRef.current, { scale: 1, duration: 200, ease: "outElastic(1, .6)" });
+      onPointerUp?.(e);
+    }
+    function cancel(e: React.PointerEvent<HTMLButtonElement>) {
+      if (innerRef.current) animate(innerRef.current, { scale: 1, duration: 200, ease: "outElastic(1, .6)" });
+      onPointerLeave?.(e);
+    }
+
     return (
       <button
-        ref={ref}
+        ref={setRefs}
         className={cn(buttonVariants({ variant, size, className }))}
+        onPointerDown={press}
+        onPointerUp={release}
+        onPointerLeave={cancel}
         {...props}
       />
     );

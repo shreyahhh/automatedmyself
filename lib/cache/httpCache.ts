@@ -16,6 +16,9 @@ export interface CachedCallOptions {
 export interface CachedFetchOptions extends CachedCallOptions {
   headers?: Record<string, string>;
   timeoutMs?: number;
+  /** Defaults to GET. POST sends `body` as JSON with a `Content-Type: application/json` header. */
+  method?: "GET" | "POST";
+  body?: unknown;
 }
 
 /**
@@ -58,7 +61,13 @@ export async function cachedCall<T>(opts: CachedCallOptions, fn: () => Promise<T
 export async function cachedFetchJson<T>(url: string, opts: CachedFetchOptions): Promise<T | null> {
   return cachedCall<T>(opts, async () => {
     const res = await fetch(url, {
-      headers: { "User-Agent": USER_AGENT, ...opts.headers },
+      method: opts.method ?? "GET",
+      headers: {
+        "User-Agent": USER_AGENT,
+        ...(opts.body !== undefined ? { "Content-Type": "application/json" } : {}),
+        ...opts.headers,
+      },
+      body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
       signal: AbortSignal.timeout(opts.timeoutMs ?? 15_000),
     });
     if (!res.ok) throw new Error(`${opts.source} responded ${res.status} for ${url}`);

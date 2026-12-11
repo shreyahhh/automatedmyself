@@ -17,6 +17,7 @@ type Tone = "concise" | "warm" | "formal";
 export function ApplicationKit({ jobId }: { jobId: string }) {
   const [items, setItems] = useState<ContentRow[]>([]);
   const [tone, setTone] = useState<Tone>("concise");
+  const [soundLikeMe, setSoundLikeMe] = useState(false);
   const [customQuestions, setCustomQuestions] = useState<string[]>([]);
   const [newQuestion, setNewQuestion] = useState("");
 
@@ -51,13 +52,19 @@ export function ApplicationKit({ jobId }: { jobId: string }) {
     <Card>
       <CardHeader className="flex-row items-center justify-between gap-4">
         <CardTitle>Application kit</CardTitle>
-        <div className="flex items-center gap-2">
-          <Label className="text-xs text-muted-foreground">Tone</Label>
-          <Select className="w-32" value={tone} onChange={(e) => setTone(e.target.value as Tone)}>
-            <option value="concise">Concise</option>
-            <option value="warm">Warm</option>
-            <option value="formal">Formal</option>
-          </Select>
+        <div className="flex items-center gap-4">
+          <label className="flex items-center gap-2 text-xs text-muted-foreground">
+            <input type="checkbox" checked={soundLikeMe} onChange={(e) => setSoundLikeMe(e.target.checked)} />
+            Sound like me (use approved drafts as examples)
+          </label>
+          <div className="flex items-center gap-2">
+            <Label className="text-xs text-muted-foreground">Tone</Label>
+            <Select className="w-32" value={tone} onChange={(e) => setTone(e.target.value as Tone)}>
+              <option value="concise">Concise</option>
+              <option value="warm">Warm</option>
+              <option value="formal">Formal</option>
+            </Select>
+          </div>
         </div>
       </CardHeader>
       <CardContent>
@@ -76,6 +83,7 @@ export function ApplicationKit({ jobId }: { jobId: string }) {
               label="Cover letter"
               items={versionsFor("cover_letter", null)}
               tone={tone}
+              soundLikeMe={soundLikeMe}
               onChanged={load}
             />
           </TabsContent>
@@ -94,6 +102,7 @@ export function ApplicationKit({ jobId }: { jobId: string }) {
                   factual={q.factual}
                   allowReuse={!q.factual}
                   tone={tone}
+                  soundLikeMe={soundLikeMe}
                   onChanged={load}
                 />
               ))}
@@ -121,6 +130,7 @@ export function ApplicationKit({ jobId }: { jobId: string }) {
                   label={q}
                   items={versionsFor("custom_qa", q)}
                   tone={tone}
+                  soundLikeMe={soundLikeMe}
                   onChanged={load}
                 />
               ))}
@@ -134,6 +144,7 @@ export function ApplicationKit({ jobId }: { jobId: string }) {
               label="Cold email / LinkedIn note"
               items={versionsFor("cold_email", null)}
               tone={tone}
+              soundLikeMe={soundLikeMe}
               onChanged={load}
             />
           </TabsContent>

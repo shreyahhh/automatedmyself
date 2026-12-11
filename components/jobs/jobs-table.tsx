@@ -6,6 +6,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
+import { Label } from "@/components/ui/label";
 import { FiltersBar } from "@/components/jobs/filters-bar";
 import type { jobs as jobsTable } from "@/lib/db/schema";
 import type { JobPreferences } from "@/lib/profile";
@@ -43,6 +44,11 @@ export function JobsTable() {
   const [refreshing, setRefreshing] = useState(false);
   const [refreshMsg, setRefreshMsg] = useState("");
 
+  // View-only filters: narrow what's already loaded, don't persist to job_preferences.yaml.
+  const [sourceFilter, setSourceFilter] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
+  const [minScore, setMinScore] = useState(0);
+
   const load = useCallback(async () => {
     setLoading(true);
     const res = await fetch("/api/jobs");
@@ -78,16 +84,79 @@ export function JobsTable() {
     });
   }
 
+  const sources = Array.from(
+    new Set(jobs.flatMap((j) => (j.sources as { name: string }[]).map((s) => s.name)))
+  ).sort();
+
+  const visibleJobs = jobs.filter((job) => {
+    const jobSources = (job.sources as { name: string }[]).map((s) => s.name);
+    if (sourceFilter && !jobSources.includes(sourceFilter)) return false;
+    if (statusFilter && job.status !== statusFilter) return false;
+    if (job.matchScore < minScore) return false;
+    return true;
+  });
+
   return (
     <div className="flex flex-col gap-4">
       {filters && <FiltersBar initial={filters} onChange={load} />}
+
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-col gap-1">
+          <Label className="text-xs text-muted-foreground">Source</Label>
+          <Select className="h-8 w-36 text-xs" value={sourceFilter} onChange={(e) => setSourceFilter(e.target.value)}>
+            <option value="">All sources</option>
+            {sources.map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
+          </Select>
+        </div>
+        <div className="flex flex-col gap-1">
+          <Label className="text-xs text-muted-foreground">Status</Label>
+          <Select className="h-8 w-36 text-xs" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+            <option value="">All statuses</option>
+            {STATUSES.map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
+          </Select>
+        </div>
+        <div className="flex flex-col gap-1">
+          <Label className="text-xs text-muted-foreground">Min match score: {minScore}</Label>
+          <input
+            type="range"
+            min={0}
+            max={100}
+            step={5}
+            value={minScore}
+            onChange={(e) => setMinScore(Number(e.target.value))}
+            className="h-8 w-36 accent-primary"
+          />
+        </div>
+        {(sourceFilter || statusFilter || minScore > 0) && (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="self-end"
+            onClick={() => {
+              setSourceFilter("");
+              setStatusFilter("");
+              setMinScore(0);
+            }}
+          >
+            Clear view filters
+          </Button>
+        )}
+      </div>
 
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Button onClick={refresh} disabled={refreshing}>
             {refreshing ? "Refreshing…" : "Refresh jobs"}
           </Button>
-          <span className="text-xs text-muted-foreground">{refreshMsg}</span>
+          <span className="text-xs text-muted-foreground">{refreshMsg || (!loading && `Showing ${visibleJobs.length} of ${jobs.length} jobs`)}</span>
         </div>
         <a href="/api/jobs?format=csv" download="jobs.csv">
           <Button variant="outline" size="sm">
@@ -111,14 +180,14 @@ export function JobsTable() {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {!loading && jobs.length === 0 && (
+          {!loading && visibleJobs.length === 0 && (
             <TableRow>
               <TableCell colSpan={9} className="text-center text-muted-foreground">
                 No jobs match your current filters.
               </TableCell>
             </TableRow>
           )}
-          {jobs.map((job) => (
+          {visibleJobs.map((job) => (
             <TableRow key={job.id}>
               <TableCell className="max-w-xs">
                 <Link href={`/jobs/${job.id}`} className="font-medium hover:underline">

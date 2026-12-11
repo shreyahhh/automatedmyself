@@ -1,5 +1,7 @@
+import { UserCircle } from "lucide-react";
 import { getProfile, getJobPreferences, getStories, getResume, isUsingSampleProfile } from "@/lib/profile";
 import { ProfileEditor } from "@/components/profile/profile-editor";
+import { PageHeader } from "@/components/ui/page-header";
 
 export const dynamic = "force-dynamic";
 
@@ -12,7 +14,7 @@ export default async function ProfilePage() {
   ]);
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="text-xl font-semibold">Profile</h1>
+      <PageHeader icon={UserCircle} title="Profile" />
       <ProfileEditor
         profile={profile}
         preferences={preferences}

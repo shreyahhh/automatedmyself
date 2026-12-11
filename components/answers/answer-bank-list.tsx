@@ -1,11 +1,13 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
+import { BookMarked } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { EmptyState } from "@/components/ui/empty-state";
 import type { answerBank } from "@/lib/db/schema";
 
 type AnswerRow = typeof answerBank.$inferSelect;
@@ -76,9 +78,11 @@ export function AnswerBankList() {
       </Card>
 
       {items.length === 0 && (
-        <p className="text-sm text-muted-foreground">
-          No approved answers yet — approve a generated answer on a job page and it&apos;ll show up here for reuse.
-        </p>
+        <EmptyState
+          icon={BookMarked}
+          title="No approved answers yet"
+          description="Approve a generated answer on a job page and it'll show up here for reuse."
+        />
       )}
 
       {items.map((item) => (

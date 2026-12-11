@@ -2,12 +2,14 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { FolderLock } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
+import { EmptyState } from "@/components/ui/empty-state";
 import { relativeTime } from "@/lib/time";
 import { DOCUMENT_CATEGORIES, formatFileSize, validateDocumentUpload } from "@/lib/documents/validate";
 import type { documents as documentsTable } from "@/lib/db/schema";
@@ -137,7 +139,7 @@ export function DocumentsManager() {
           <CardTitle>Your documents ({docs.length})</CardTitle>
         </CardHeader>
         <CardContent>
-          {!loading && docs.length === 0 && <p className="text-sm text-muted-foreground">Nothing uploaded yet.</p>}
+          {!loading && docs.length === 0 && <EmptyState icon={FolderLock} title="Nothing uploaded yet" />}
           <div className="flex flex-col divide-y divide-border">
             {docs.map((d) => (
               <div key={d.id} className="flex items-center justify-between gap-3 py-2 text-sm">

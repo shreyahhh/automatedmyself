@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { computeFactualAnswer } from "@/lib/kit/factualAnswers";
 import { templateCoverLetter, templateColdEmail } from "@/lib/kit/templates";
 import { STANDARD_QUESTIONS, findStandardQuestion } from "@/lib/kit/questions";
+import { buildCoverLetterPrompt, buildColdEmailPrompt, buildAnswerPrompt, type PromptContext } from "@/lib/kit/prompts";
 import type { Profile } from "@/lib/profile";
 
 const profile: Profile = {
@@ -47,6 +48,37 @@ describe("STANDARD_QUESTIONS", () => {
   it("findStandardQuestion looks up by id", () => {
     expect(findStandardQuestion("why-company")?.factual).toBe(false);
     expect(findStandardQuestion("nonexistent")).toBeUndefined();
+  });
+});
+
+describe("prompt builders — 'sound like me'", () => {
+  const ctx: PromptContext = {
+    job: { title: "Associate Product Manager", company: "Acme", description: "Own the onboarding flow.", requiredSkills: ["SQL"] },
+    profile,
+    resumeText: "Resume text",
+    storiesText: "Story text",
+    tone: "concise",
+  };
+
+  it("buildCoverLetterPrompt doesn't mention style examples when none are given", () => {
+    const req = buildCoverLetterPrompt(ctx);
+    expect(req.systemPrompt).not.toMatch(/match the voice/i);
+  });
+
+  it("buildCoverLetterPrompt includes the examples and asks to match their voice when given", () => {
+    const req = buildCoverLetterPrompt({ ...ctx, styleExamples: ["Dear Acme team, I'm thrilled to apply..."] });
+    expect(req.systemPrompt).toMatch(/match the voice/i);
+    expect(req.systemPrompt).toContain("Dear Acme team");
+  });
+
+  it("buildColdEmailPrompt and buildAnswerPrompt also support style examples", () => {
+    const examples = ["Hi, I'm reaching out because..."];
+    expect(buildColdEmailPrompt({ ...ctx, styleExamples: examples }).systemPrompt).toContain(examples[0]);
+    expect(buildAnswerPrompt({ ...ctx, styleExamples: examples }, "Why this role?").systemPrompt).toContain(examples[0]);
+  });
+
+  it("never invents the job/company — they always come from ctx, not the model", () => {
+    expect(buildCoverLetterPrompt(ctx).userPrompt).toContain("Associate Product Manager at Acme");
   });
 });
 

@@ -22,6 +22,7 @@ export interface GenerateRequest {
   question?: string; // for kind === "custom_qa"
   mode?: GenerateMode;
   pastedText?: string; // paste-back finalize after a copy-prompt response
+  soundLikeMe?: boolean; // use your own approved drafts of this kind as style examples
 }
 
 export type GenerateResponse =
@@ -125,7 +126,8 @@ export async function generateContent(req: GenerateRequest): Promise<GenerateRes
   const resumeText = await getResume();
   const storiesText = getStories();
   const projectsText = await buildProjectsContext();
-  const promptCtx = { job: jobCtx, profile, resumeText, storiesText, tone, projectsText };
+  const examples = req.soundLikeMe ? await styleExamples(req.kind) : undefined;
+  const promptCtx = { job: jobCtx, profile, resumeText, storiesText, tone, projectsText, styleExamples: examples };
 
   const prompt =
     req.kind === "cover_letter"
@@ -147,6 +149,17 @@ export async function generateContent(req: GenerateRequest): Promise<GenerateRes
 
   const row = await save(req.jobId, req.kind, tone, questionText, result.text, result.provider);
   return { item: row };
+}
+
+/** Your own approved past drafts of this same kind, newest first — for "sound like me". */
+async function styleExamples(kind: GenerateKind): Promise<string[] | undefined> {
+  const approved = await db
+    .select()
+    .from(generatedContent)
+    .where(and(eq(generatedContent.kind, kind), eq(generatedContent.approved, true)))
+    .orderBy(desc(generatedContent.createdAt))
+    .limit(5);
+  return approved.length > 0 ? approved.map((r) => r.content) : undefined;
 }
 
 /** Phase 4: active/manually-marked GitHub projects, summarized for cover letter / answer prompts. */
