@@ -69,12 +69,12 @@ export default async function JobDetailPage({ params }: { params: Promise<{ id: 
           </CardHeader>
           <CardContent className="text-sm">
             {matchReasons?.matches.map((m, i) => (
-              <p key={i} className="text-emerald-700 dark:text-emerald-400">
+              <p key={i} className="text-success">
                 + {m}
               </p>
             ))}
             {matchReasons?.gaps.map((g, i) => (
-              <p key={i} className="text-amber-700 dark:text-amber-400">
+              <p key={i} className="text-warning">
                 − {g}
               </p>
             ))}

@@ -27,8 +27,10 @@ export function StatusControl({ jobId, initialStatus }: { jobId: string; initial
 
   return (
     <div className="flex items-center gap-2">
-      <Label className="text-xs text-muted-foreground">Status</Label>
-      <Select className="w-40" value={status} onChange={(e) => update(e.target.value)}>
+      <Label htmlFor="job-status" className="text-xs text-muted-foreground">
+        Status
+      </Label>
+      <Select id="job-status" className="w-40" value={status} onChange={(e) => update(e.target.value)}>
         {STATUSES.map((s) => (
           <option key={s} value={s}>
             {s}

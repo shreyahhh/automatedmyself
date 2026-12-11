@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Select } from "@/components/ui/select";
+import { Modal } from "@/components/ui/modal";
+import { useToast } from "@/components/ui/toast";
 import type { generatedContent } from "@/lib/db/schema";
 
 type ContentRow = typeof generatedContent.$inferSelect & { referencedBullets?: string[] };
@@ -26,6 +27,7 @@ export interface GeneratedItemProps {
 
 export function GeneratedItem({ jobId, kind, questionId, question, label, items, factual, allowReuse, tone, soundLikeMe, onChanged }: GeneratedItemProps) {
   const router = useRouter();
+  const { toast } = useToast();
   const latest = items[0];
   const [draft, setDraft] = useState(latest?.content ?? "");
   const [copyPrompt, setCopyPrompt] = useState<string | null>(null);
@@ -33,8 +35,29 @@ export function GeneratedItem({ jobId, kind, questionId, question, label, items,
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("");
   const [showHistory, setShowHistory] = useState(false);
+  const [confirmMode, setConfirmMode] = useState<"generate" | "template" | "reuse" | null>(null);
+
+  // `items` loads asynchronously (empty on first render), so the useState initializer above
+  // can miss the real latest content. Re-sync whenever a *different* version becomes latest —
+  // but only then, so this never clobbers in-progress edits to the version already shown.
+  useEffect(() => {
+    setDraft(latest?.content ?? "");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [latest?.id]);
+
+  const hasUnsavedEdits = Boolean(latest) && draft !== latest?.content;
+  const primaryAction: "generate" | "approve" | null = !latest ? "generate" : !latest.approved ? "approve" : null;
+
+  function requestRun(mode: "generate" | "template" | "reuse") {
+    if (hasUnsavedEdits) {
+      setConfirmMode(mode);
+    } else {
+      run(mode);
+    }
+  }
 
   async function run(mode: "generate" | "template" | "reuse") {
+    setConfirmMode(null);
     setBusy(true);
     setStatus("Working…");
     const res = await fetch("/api/kit/generate", {
@@ -57,7 +80,8 @@ export function GeneratedItem({ jobId, kind, questionId, question, label, items,
     } else if (data.item) {
       setDraft(data.item.content);
       setCopyPrompt(null);
-      setStatus(`Generated (${data.item.providerUsed}).`);
+      setStatus("");
+      toast(`Generated a new draft (${data.item.providerUsed})`);
       onChanged();
     } else {
       setStatus(data.error ?? "Something went wrong.");
@@ -77,7 +101,8 @@ export function GeneratedItem({ jobId, kind, questionId, question, label, items,
       setDraft(data.item.content);
       setCopyPrompt(null);
       setPastedText("");
-      setStatus("Saved.");
+      setStatus("");
+      toast("Saved");
       onChanged();
     }
     setBusy(false);
@@ -92,7 +117,7 @@ export function GeneratedItem({ jobId, kind, questionId, question, label, items,
     });
     const data = await res.json();
     if (data.item) {
-      setStatus("Saved edit as a new version.");
+      toast("Saved edit as a new version");
       onChanged();
     }
     setBusy(false);
@@ -106,25 +131,36 @@ export function GeneratedItem({ jobId, kind, questionId, question, label, items,
       body: JSON.stringify({ id: latest.id }),
     });
     const data = await res.json();
-    setStatus(
+    toast(
       "Approved" +
-        (latest.question ? " and saved to the Answer Bank." : "") +
-        (data.jobStatusChanged ? " — job moved to Applied." : "")
+        (latest.question ? " and saved to the Answer Bank" : "") +
+        (data.jobStatusChanged ? " — job moved to Applied" : "")
     );
     onChanged();
     if (data.jobStatusChanged) router.refresh();
   }
 
   return (
-    <div className="flex flex-col gap-2 rounded-md border border-border p-3">
+    <div
+      className={`flex flex-col gap-2 rounded-md border-l-2 border border-border p-3 ${latest?.approved ? "border-l-success" : "border-l-muted-foreground/30"}`}
+    >
       <div className="flex items-center justify-between">
         <span className="text-sm font-medium">{label}</span>
         <div className="flex items-center gap-2">
-          {latest && <Badge variant={latest.approved ? "success" : "outline"}>v{latest.version} · {latest.providerUsed}</Badge>}
+          {latest && (
+            <Badge variant={latest.approved ? "success" : "outline"}>
+              {latest.approved ? "Approved" : "Draft"} · v{latest.version}
+            </Badge>
+          )}
         </div>
       </div>
 
-      <Textarea rows={kind === "cover_letter" ? 10 : 4} value={draft} onChange={(e) => setDraft(e.target.value)} />
+      <Textarea
+        className="max-w-2xl"
+        rows={kind === "cover_letter" ? 10 : 4}
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+      />
 
       {kind === "cover_letter" && latest && (
         <div className="rounded-md bg-muted p-2 text-xs">
@@ -145,32 +181,39 @@ export function GeneratedItem({ jobId, kind, questionId, question, label, items,
 
       <div className="flex flex-wrap items-center gap-2">
         {!factual && (
-          <Button size="sm" onClick={() => run("generate")} disabled={busy}>
+          <Button size="sm" variant={primaryAction === "generate" ? "default" : "outline"} onClick={() => requestRun("generate")} disabled={busy}>
             Generate
           </Button>
         )}
         {!factual && (
-          <Button size="sm" variant="outline" onClick={() => run("template")} disabled={busy}>
+          <Button size="sm" variant="outline" onClick={() => requestRun("template")} disabled={busy}>
             Use template
           </Button>
         )}
         {allowReuse && (
-          <Button size="sm" variant="outline" onClick={() => run("reuse")} disabled={busy}>
+          <Button size="sm" variant="outline" onClick={() => requestRun("reuse")} disabled={busy}>
             Reuse from Answer Bank
           </Button>
         )}
         {factual && (
-          <Button size="sm" variant="outline" onClick={() => run("generate")} disabled={busy}>
+          <Button size="sm" variant={primaryAction === "generate" ? "default" : "outline"} onClick={() => requestRun("generate")} disabled={busy}>
             Refresh from profile
           </Button>
         )}
-        <Button size="sm" variant="outline" onClick={() => navigator.clipboard.writeText(draft)}>
+        <Button
+          size="sm"
+          variant="ghost"
+          onClick={() => {
+            navigator.clipboard.writeText(draft);
+            toast("Copied to clipboard");
+          }}
+        >
           Copy
         </Button>
         <Button size="sm" variant="ghost" onClick={saveEdit} disabled={busy || draft === latest?.content}>
           Save edit
         </Button>
-        <Button size="sm" variant="ghost" onClick={approve} disabled={!latest}>
+        <Button size="sm" variant={primaryAction === "approve" ? "default" : "ghost"} onClick={approve} disabled={!latest}>
           Approve
         </Button>
         {items.length > 1 && (
@@ -180,11 +223,35 @@ export function GeneratedItem({ jobId, kind, questionId, question, label, items,
         )}
       </div>
 
+      <Modal
+        open={confirmMode !== null}
+        onClose={() => setConfirmMode(null)}
+        title="Discard unsaved edits?"
+        description="You've edited this draft without saving. Generating a new one will replace what's in the box now — this can't be undone."
+        footer={
+          <>
+            <Button size="sm" variant="ghost" onClick={() => setConfirmMode(null)}>
+              Cancel
+            </Button>
+            <Button size="sm" variant="destructive" onClick={() => confirmMode && run(confirmMode)}>
+              Generate anyway
+            </Button>
+          </>
+        }
+      />
+
       {copyPrompt && (
         <div className="flex flex-col gap-2 rounded-md bg-muted p-2">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium">Prompt to copy</span>
-            <Button size="sm" variant="outline" onClick={() => navigator.clipboard.writeText(copyPrompt)}>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                navigator.clipboard.writeText(copyPrompt);
+                toast("Copied prompt to clipboard");
+              }}
+            >
               Copy prompt
             </Button>
           </div>

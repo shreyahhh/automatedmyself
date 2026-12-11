@@ -58,8 +58,10 @@ export function ApplicationKit({ jobId }: { jobId: string }) {
             Sound like me (use approved drafts as examples)
           </label>
           <div className="flex items-center gap-2">
-            <Label className="text-xs text-muted-foreground">Tone</Label>
-            <Select className="w-32" value={tone} onChange={(e) => setTone(e.target.value as Tone)}>
+            <Label htmlFor="kit-tone" className="text-xs text-muted-foreground">
+              Tone
+            </Label>
+            <Select id="kit-tone" className="w-32" value={tone} onChange={(e) => setTone(e.target.value as Tone)}>
               <option value="concise">Concise</option>
               <option value="warm">Warm</option>
               <option value="formal">Formal</option>
