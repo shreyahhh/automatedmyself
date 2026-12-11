@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { Card, CardContent } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
@@ -49,86 +48,103 @@ export function FiltersBar({ initial, onChange }: { initial: JobPreferences; onC
   }
 
   return (
-    <Card>
-      <CardContent className="flex flex-col gap-3 pt-4">
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="flex flex-col gap-1">
-            <Label className="text-xs text-muted-foreground">Posted within</Label>
-            <Select
-              className="w-40"
-              value={prefs.posted_within_hours}
-              onChange={(e) => save({ posted_within_hours: Number(e.target.value) })}
-            >
-              {POSTED_OPTIONS.map((o) => (
-                <option key={o.value} value={o.value}>
-                  {o.label}
-                </option>
-              ))}
-            </Select>
-          </div>
-          <div className="flex flex-col gap-1">
-            <Label className="text-xs text-muted-foreground">Salary (INR LPA)</Label>
-            <div className="flex items-center gap-1">
-              <Input
-                type="number"
-                placeholder="Min"
-                className="w-20"
-                defaultValue={prefs.salary_lpa.min ?? ""}
-                onBlur={(e) =>
-                  save({ salary_lpa: { ...prefs.salary_lpa, min: e.target.value ? Number(e.target.value) : null } })
-                }
-              />
-              <span className="text-muted-foreground">–</span>
-              <Input
-                type="number"
-                placeholder="Max"
-                className="w-20"
-                defaultValue={prefs.salary_lpa.max ?? ""}
-                onBlur={(e) =>
-                  save({ salary_lpa: { ...prefs.salary_lpa, max: e.target.value ? Number(e.target.value) : null } })
-                }
-              />
-            </div>
-          </div>
-          <Button variant="outline" size="sm" onClick={() => setOpen((o) => !o)}>
-            {open ? "Hide filters" : "More filters"}
-          </Button>
-          <Button variant="ghost" size="sm" onClick={reset}>
-            Reset to defaults
-          </Button>
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-end gap-3">
+        <div className="flex flex-col gap-1">
+          <Label htmlFor="f-posted" className="text-xs text-muted-foreground">
+            Posted within
+          </Label>
+          <Select
+            id="f-posted"
+            className="w-40"
+            value={prefs.posted_within_hours}
+            onChange={(e) => save({ posted_within_hours: Number(e.target.value) })}
+          >
+            {POSTED_OPTIONS.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </Select>
         </div>
-
-        {open && (
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
-            <div className="flex flex-col gap-1">
-              <Label className="text-xs text-muted-foreground">Roles (comma separated)</Label>
-              <Input defaultValue={csv(prefs.roles)} onBlur={(e) => save({ roles: parseCsv(e.target.value) })} />
-            </div>
-            <div className="flex flex-col gap-1">
-              <Label className="text-xs text-muted-foreground">Exclude keywords</Label>
-              <Input
-                defaultValue={csv(prefs.exclude_keywords)}
-                onBlur={(e) => save({ exclude_keywords: parseCsv(e.target.value) })}
-              />
-            </div>
-            <div className="flex flex-col gap-1">
-              <Label className="text-xs text-muted-foreground">Locations</Label>
-              <Input defaultValue={csv(prefs.locations)} onBlur={(e) => save({ locations: parseCsv(e.target.value) })} />
-            </div>
-            <div className="flex flex-col gap-1">
-              <Label className="text-xs text-muted-foreground">Work modes</Label>
-              <Input defaultValue={csv(prefs.work_modes)} onBlur={(e) => save({ work_modes: parseCsv(e.target.value) })} />
-            </div>
-            <div className="col-span-2 flex flex-col gap-1 md:col-span-3">
-              <Label className="text-xs text-muted-foreground">Blocked companies</Label>
-              <Input
-                defaultValue={csv(prefs.companies_block)}
-                onBlur={(e) => save({ companies_block: parseCsv(e.target.value) })}
-              />
-            </div>
+        <div className="flex flex-col gap-1">
+          <Label htmlFor="f-salary-min" className="text-xs text-muted-foreground">
+            Salary (INR LPA)
+          </Label>
+          <div className="flex items-center gap-1">
+            <Input
+              id="f-salary-min"
+              type="number"
+              placeholder="Min"
+              className="w-20"
+              defaultValue={prefs.salary_lpa.min ?? ""}
+              onBlur={(e) =>
+                save({ salary_lpa: { ...prefs.salary_lpa, min: e.target.value ? Number(e.target.value) : null } })
+              }
+            />
+            <span className="text-muted-foreground">–</span>
+            <Input
+              aria-label="Salary max (INR LPA)"
+              type="number"
+              placeholder="Max"
+              className="w-20"
+              defaultValue={prefs.salary_lpa.max ?? ""}
+              onBlur={(e) =>
+                save({ salary_lpa: { ...prefs.salary_lpa, max: e.target.value ? Number(e.target.value) : null } })
+              }
+            />
           </div>
-        )}
-      </CardContent>
-    </Card>
+        </div>
+        <Button variant="outline" size="sm" onClick={() => setOpen((o) => !o)}>
+          {open ? "Hide more filters" : "More filters"}
+        </Button>
+        <Button variant="ghost" size="sm" onClick={reset}>
+          Reset to defaults
+        </Button>
+      </div>
+
+      {open && (
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+          <div className="flex flex-col gap-1">
+            <Label htmlFor="f-roles" className="text-xs text-muted-foreground">
+              Roles (comma separated)
+            </Label>
+            <Input id="f-roles" defaultValue={csv(prefs.roles)} onBlur={(e) => save({ roles: parseCsv(e.target.value) })} />
+          </div>
+          <div className="flex flex-col gap-1">
+            <Label htmlFor="f-exclude" className="text-xs text-muted-foreground">
+              Exclude keywords
+            </Label>
+            <Input
+              id="f-exclude"
+              defaultValue={csv(prefs.exclude_keywords)}
+              onBlur={(e) => save({ exclude_keywords: parseCsv(e.target.value) })}
+            />
+          </div>
+          <div className="flex flex-col gap-1">
+            <Label htmlFor="f-locations" className="text-xs text-muted-foreground">
+              Locations
+            </Label>
+            <Input id="f-locations" defaultValue={csv(prefs.locations)} onBlur={(e) => save({ locations: parseCsv(e.target.value) })} />
+          </div>
+          <div className="flex flex-col gap-1">
+            <Label htmlFor="f-modes" className="text-xs text-muted-foreground">
+              Work modes
+            </Label>
+            <Input id="f-modes" defaultValue={csv(prefs.work_modes)} onBlur={(e) => save({ work_modes: parseCsv(e.target.value) })} />
+          </div>
+          <div className="col-span-2 flex flex-col gap-1 md:col-span-3">
+            <Label htmlFor="f-blocked" className="text-xs text-muted-foreground">
+              Blocked companies
+            </Label>
+            <Input
+              id="f-blocked"
+              defaultValue={csv(prefs.companies_block)}
+              onBlur={(e) => save({ companies_block: parseCsv(e.target.value) })}
+            />
+          </div>
+        </div>
+      )}
+    </div>
   );
 }
