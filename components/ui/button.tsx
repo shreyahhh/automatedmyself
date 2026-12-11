@@ -1,12 +1,9 @@
-"use client";
-
 import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
-import { animate } from "animejs";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:pointer-events-none disabled:opacity-50",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-[colors,transform] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:pointer-events-none disabled:opacity-50",
   {
     variants: {
       variant: {
@@ -36,38 +33,8 @@ export interface ButtonProps
     VariantProps<typeof buttonVariants> {}
 
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant, size, onPointerDown, onPointerUp, onPointerLeave, ...props }, ref) => {
-    const innerRef = React.useRef<HTMLButtonElement | null>(null);
-
-    function setRefs(node: HTMLButtonElement | null) {
-      innerRef.current = node;
-      if (typeof ref === "function") ref(node);
-      else if (ref) ref.current = node;
-    }
-
-    function press(e: React.PointerEvent<HTMLButtonElement>) {
-      if (innerRef.current) animate(innerRef.current, { scale: 0.96, duration: 100, ease: "outQuad" });
-      onPointerDown?.(e);
-    }
-    function release(e: React.PointerEvent<HTMLButtonElement>) {
-      if (innerRef.current) animate(innerRef.current, { scale: 1, duration: 200, ease: "outElastic(1, .6)" });
-      onPointerUp?.(e);
-    }
-    function cancel(e: React.PointerEvent<HTMLButtonElement>) {
-      if (innerRef.current) animate(innerRef.current, { scale: 1, duration: 200, ease: "outElastic(1, .6)" });
-      onPointerLeave?.(e);
-    }
-
-    return (
-      <button
-        ref={setRefs}
-        className={cn(buttonVariants({ variant, size, className }))}
-        onPointerDown={press}
-        onPointerUp={release}
-        onPointerLeave={cancel}
-        {...props}
-      />
-    );
+  ({ className, variant, size, ...props }, ref) => {
+    return <button ref={ref} className={cn(buttonVariants({ variant, size, className }))} {...props} />;
   }
 );
 Button.displayName = "Button";

@@ -25,6 +25,10 @@
     --accent-foreground: 243 75% 40%;
     --destructive: 0 72% 51%;
     --destructive-foreground: 210 40% 98%;
+    --success: 142 71% 35%;
+    --success-foreground: 0 0% 100%;
+    --warning: 38 92% 40%;
+    --warning-foreground: 0 0% 100%;
     --border: 214 32% 91%;
     --radius: 0.625rem;
   }
@@ -46,6 +50,10 @@
     --accent-foreground: 243 90% 82%;
     --destructive: 0 63% 42%;
     --destructive-foreground: 0 0% 97%;
+    --success: 142 60% 45%;
+    --success-foreground: 0 0% 6%;
+    --warning: 38 92% 55%;
+    --warning-foreground: 0 0% 6%;
     --border: 0 0% 18%;
   }
 
