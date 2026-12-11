@@ -206,3 +206,25 @@ This is the audit + proposal only — I haven't touched any UI code. A few place
 3. **Animation dial-back** — I'm proposing to keep the sliding nav highlight but drop the scale-bounce-on-every-button and count-up-number effects. Let me know if you'd rather keep more of the current animejs pass.
 
 Once you give the go-ahead (and answer the above), I'll start Phase 3: tokens + core components first, then Dashboard, then Jobs, then Application kit — one commit per piece, testing each in the browser before moving on.
+
+---
+
+# Phase 3 progress — before/after checklist
+
+Status as of the Dashboard + Jobs + Application kit migration (see `STATUS.md` for the implementation summary). Top-5 list from the audit, plus the other concrete findings touched along the way.
+
+| # | Problem | Status | Notes |
+|---|---|---|---|
+| 1 | No loading feedback anywhere | **Fixed on Jobs** · deferred elsewhere | `SkeletonTable`/`Skeleton` built and used on Jobs; Email/Calendar/Projects/Answer Bank/Posts still need the same treatment when their turn comes. |
+| 2 | Dashboard doesn't answer "what needs me today" | **Fixed** | Merged "Needs you today" feed + stat strip replaces the 6 equal cards. |
+| 3 | Application-kit review loop has no primary action, can silently discard edits, no copy feedback | **Fixed** | Primary/secondary button hierarchy, confirm-modal before discarding edits, toast feedback on Copy/Save/Approve. |
+| 4 | Jobs buries salary/match under 9 equal columns, two inconsistent filter UIs | **Fixed** | 7 columns with Title/Company merged and Salary promoted; filters unified into one card with a labeled split. |
+| 5 | Flat 11-item sidebar, no grouping, no command palette | **Deferred** | Proposed grouping (Job Search / Inbox / Build) and a command palette weren't built yet — not touched in this pass; still open questions from Phase 2 (Documents' placement) apply here too. |
+| — | Dark-mode toggle doesn't actually switch themes | **Fixed** | Root-caused (see `STATUS.md`) and verified with a live light→dark→light round-trip. |
+| — | Hardcoded `emerald-*`/`amber-*` status colors | **Fixed** (Badge, job-detail match reasons) · deferred (CommitHeatmap on Projects) | Tokenized everywhere touched so far; `CommitHeatmap` wasn't touched since Projects isn't migrated yet. |
+| — | Missing `htmlFor`/`id` on form labels | **Fixed** (Jobs filters, status/tone selects) · deferred elsewhere | Profile editor, Post studio, Documents manager, Answer Bank forms still need this pass. |
+| — | Draft textarea never shows an already-generated draft until you click Generate | **Fixed** (found live while testing the confirm-modal logic, not in the original audit) | Root cause and fix described in `STATUS.md`. |
+| — | Calendar/Dashboard disagree about today's events | **Deferred** | Still present — lives in Calendar's own data fetch, which hasn't been migrated/touched yet. |
+| — | Every other per-screen finding (Analytics, Answer Bank, Documents, Projects, Email, Calendar, Post studio, Profile) | **Deferred** | Unmigrated; still have the one-off styles and gaps described above. |
+
+Next up, in the order from Phase 3: Analytics, Answer Bank, Documents, Projects, Email, Calendar, Post studio, Profile, Settings — plus the nav regrouping and command palette from the IA proposal. Let me know if you want me to keep going through those now or pause here for a look.

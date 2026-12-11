@@ -2,6 +2,17 @@
 
 Phase-by-phase checklist. Updated as work progresses.
 
+## UI redesign (in progress — branch `feature/ui-redesign`)
+
+Full audit + proposal in `docs/ux-audit.md`. Phase 3 (implementation) so far:
+
+- **Tokens/core components**: `--success`/`--warning` tokens (Badge no longer hardcodes emerald/amber), `ListItem`, `Skeleton`/`SkeletonList`/`SkeletonTable`, `Toast` (+ `ToastProvider` in the root layout), `Modal` (native `<dialog>`, no new dependency). Dialed back the animejs press-bounce on every `Button` to a plain CSS `active:scale`; kept the sidebar's sliding nav highlight. Fixed a real bug in `ThemeToggle` (it independently re-derived the theme via its own `matchMedia` read instead of checking what the anti-flash script already set on `<html>`, so the two could permanently disagree — confirmed live it previously never visibly switched themes, now round-trips correctly).
+- **Dashboard**: replaced 6 equal-weight cards with one ranked "Needs you today" feed (interviews → overdue follow-ups → today's events → top emails), a 4-tile stat strip, and demoted Weekly digest/Post ideas to small secondary cards.
+- **Jobs**: unified the two previously-stacked filter rows into one card with a "Saved filters" vs "This view only" split; table re-weighted from 9 to 7 columns; `SkeletonTable` during load and a real `EmptyState` for zero results (was a blank table with no loading indicator); failed status-change PATCH now reverts + toasts instead of silently showing the wrong value.
+- **Application kit**: one primary (filled) action per draft state instead of 7 identical buttons; regenerating over unsaved edits now confirms via `Modal` instead of silently overwriting (also fixed the underlying bug making this detection possible — the draft textarea wasn't re-syncing once the async item fetch resolved); Copy/Save/Approve now give `Toast` feedback; clearer "Draft · vN" / "Approved · vN" badge + left-border accent; constrained textarea reading width.
+- **Still pending** (not yet migrated): Analytics, Answer Bank, Documents, Projects, Email, Calendar, Post studio, Profile, Settings. These still use the pre-redesign one-off styles; see `docs/ux-audit.md`'s per-screen notes for what each needs.
+- `npm run typecheck` / `npm run lint` / `npm test` (145/145) all green after each of the three migrated pieces; verified live in the browser at each step (skeleton/empty states, toast feedback, the confirm-modal flow, the theme-toggle round-trip).
+
 - [x] Phase 1: Skeleton
 - [x] Phase 2: Jobs
 - [x] Phase 3: Application kit
