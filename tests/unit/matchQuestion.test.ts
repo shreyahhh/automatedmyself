@@ -37,4 +37,11 @@ describe("findBestMatchingAnswer", () => {
   it("returns null against an empty bank", () => {
     expect(findBestMatchingAnswer("Why do you want to work here?", [])).toBe(null);
   });
+
+  it("does not match on a single shared word even when the ratio alone would clear the threshold", () => {
+    // Regression: "Tell me about yourself." reduces to the single significant word {yourself}.
+    // A short, unrelated, approved question sharing only that word used to hit a 0.5+ ratio.
+    const shortBank = [{ question: "What about yourself?", answer: "N/A", approved: true }];
+    expect(findBestMatchingAnswer("Tell me about yourself.", shortBank)).toBe(null);
+  });
 });

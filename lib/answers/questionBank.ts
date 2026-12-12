@@ -7,15 +7,16 @@ interface QuestionBankDoc {
   questions: string[];
 }
 
-let cache: string[] | null = null;
-
-/** data/question_bank.yaml — user-editable, not code. See that file's own header comment. */
+/**
+ * data/question_bank.yaml — user-editable, not code. See that file's own header comment.
+ * Deliberately uncached: this only runs when the user clicks "Load common questions" (not a hot
+ * path), and the yaml file's own promise is that editing it and re-clicking picks up the change
+ * immediately — a cached read would silently break that in a long-running server process.
+ */
 export function loadQuestionBank(): string[] {
-  if (cache) return cache;
   const file = path.join(DATA_DIR, "question_bank.yaml");
   const doc = yaml.load(fs.readFileSync(file, "utf-8")) as QuestionBankDoc;
-  cache = doc.questions ?? [];
-  return cache;
+  return doc.questions ?? [];
 }
 
 /** Case-insensitive, whitespace-trimmed dedupe against what's already in the Answer Bank —

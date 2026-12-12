@@ -108,7 +108,10 @@ export function EmailList() {
     await load();
   }
 
-  const visible = jobRelatedOnly ? emails.filter((e) => e.jobRelated) : emails;
+  // A linked job is also a strong job-related signal on its own — covers rows synced before the
+  // jobRelated column existed (it defaults to false on those), so they don't vanish behind this
+  // filter's default-on state until the next refresh recomputes it properly.
+  const visible = jobRelatedOnly ? emails.filter((e) => e.jobRelated || e.linkedJobId !== null) : emails;
   const hiddenByFilterCount = emails.length - visible.length;
 
   return (

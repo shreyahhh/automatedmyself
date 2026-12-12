@@ -4,9 +4,17 @@ import type { NormalizedJob } from "@/lib/jobs/sources/types";
 
 const GENERIC_SENDER = /^(careers?|recruiting( team)?|talent( acquisition)?|hr( team)?|hiring( team)?|jobs?|no-?reply|notifications?|team)$/i;
 const SENDER_SUFFIX_WORDS = /\b(careers?|recruiting( team)?|talent acquisition( team)?|hiring team|hr team)\b/gi;
+// "Careers at Zepto", "Recruiting at Google", "HR Team at Microsoft" — a very common real sender
+// format that SENDER_SUFFIX_WORDS alone mishandles (it only strips the generic word, leaving the
+// leftover "at Zepto"). Checked first, before the generic suffix-strip.
+const GENERIC_AT_COMPANY = /^(?:careers?|recruiting(?: team)?|talent acquisition(?: team)?|hiring team|hr(?: team)?)\s+at\s+(.+)$/i;
 
 function companyFromSender(displayName: string): string | null {
   if (displayName.includes("@")) return null; // no real display name, just a bare email address
+
+  const atMatch = displayName.match(GENERIC_AT_COMPANY);
+  if (atMatch) return atMatch[1]!.trim();
+
   const cleaned = displayName.replace(SENDER_SUFFIX_WORDS, "").replace(/\s{2,}/g, " ").trim();
   if (cleaned && !GENERIC_SENDER.test(cleaned)) return cleaned;
   return null;
@@ -40,6 +48,11 @@ export interface ExtractedJobApplication {
   title: string;
 }
 
+/** Sentinel for "couldn't extract a real title" — callers that match on title words (e.g.
+ * linkOrCreateAppliedJob) must skip matching when the title is this, since generic filler words
+ * like "role"/"email" would otherwise produce false-positive matches against unrelated jobs. */
+export const UNSPECIFIED_TITLE = "Role unspecified (from email)";
+
 /**
  * Best-effort extraction only — application-confirmation emails are short and unstructured,
  * so this can and will miss or mis-split some senders (same caveat tier as the Gmail job-alerts
@@ -54,7 +67,7 @@ export function extractJobFromApplicationEmail(subject: string, snippet: string,
   const company = companyFromSender(name) ?? companyFromText(text);
   if (!company) return null;
 
-  const title = titleFromText(text) ?? "Role unspecified (from email)";
+  const title = titleFromText(text) ?? UNSPECIFIED_TITLE;
   return { company, title };
 }
 

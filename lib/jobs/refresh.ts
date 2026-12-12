@@ -11,6 +11,7 @@ import { cityTierFor, experienceBandFor, estimateFromBaseline, estimateFromCompa
 import { fetchLiveSalaryEstimate } from "@/lib/jobs/salaryLookup";
 import { buildComparablesByGroup, type ComparablesByGroup } from "@/lib/jobs/comparables";
 import { aggregatePreferenceSignals, type PreferenceSignals } from "@/lib/jobs/preferenceSignals";
+import { UNSPECIFIED_TITLE } from "@/lib/email/jobFromEmail";
 import { greenhouseSource } from "./sources/greenhouse";
 import { leverSource } from "./sources/lever";
 import { ashbySource } from "./sources/ashby";
@@ -38,6 +39,11 @@ const LIVE_SOURCES: JobSource[] = [
   googleSearchSource,
   gmailAlertsSource,
 ];
+
+/** Statuses a same-company job can still be matched/linked to from an application-confirmation
+ * email — deliberately excludes Rejected/Skipped/Offer, which are concluded outcomes of their own
+ * and shouldn't silently absorb a brand new application. See linkOrCreateAppliedJob. */
+const LINKABLE_STATUSES = new Set(["New", "Interested", "Applied", "Interviewing"]);
 
 function seniorityToYearsGuess(seniority: string | undefined): number | null {
   switch (seniority) {
@@ -209,13 +215,24 @@ export async function linkOrCreateAppliedJob(
   signals: PreferenceSignals
 ): Promise<string> {
   const allJobs = await db.select().from(jobs);
-  const sameCompany = allJobs.filter((j) => j.company.toLowerCase() === extracted.company.toLowerCase());
+  // Only a job that's still an open lead is a valid link target — a same-company job that's
+  // already Rejected/Skipped/Offer has a concluded outcome of its own; silently merging a brand
+  // new application into it would misattribute the new application to that old result.
+  const sameCompany = allJobs.filter(
+    (j) => j.company.toLowerCase() === extracted.company.toLowerCase() && LINKABLE_STATUSES.has(j.status)
+  );
 
-  const titleWords = extracted.title.toLowerCase().split(/\W+/).filter((w) => w.length > 2);
-  const titleMatch = sameCompany.find((j) => {
-    const jt = j.title.toLowerCase();
-    return titleWords.some((w) => jt.includes(w));
-  });
+  // The extraction fell back to a generic placeholder title ("Role unspecified (from email)") —
+  // its words ("role", "email", ...) are filler, not a real signal, and matching on them risks a
+  // false-positive link to an unrelated same-company job.
+  const titleMatch =
+    extracted.title === UNSPECIFIED_TITLE
+      ? undefined
+      : sameCompany.find((j) => {
+          const titleWords = extracted.title.toLowerCase().split(/\W+/).filter((w) => w.length > 2);
+          const jt = j.title.toLowerCase();
+          return titleWords.some((w) => jt.includes(w));
+        });
   const candidate = titleMatch ?? (sameCompany.length === 1 ? sameCompany[0] : undefined);
 
   if (candidate) {
