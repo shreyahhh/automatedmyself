@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { useToast } from "@/components/ui/toast";
 import type { Profile, JobPreferences } from "@/lib/profile";
 
 interface Props {
@@ -28,12 +29,19 @@ function parseCsv(value: string): string[] {
     .filter(Boolean);
 }
 
+const SECTION_LABEL: Record<"profile" | "preferences" | "stories" | "resume", string> = {
+  profile: "Profile",
+  preferences: "Job preferences",
+  stories: "Stories",
+  resume: "Resume",
+};
+
 export function ProfileEditor({ profile, preferences, stories, resume, isSample }: Props) {
+  const { toast } = useToast();
   const [p, setP] = useState(profile);
   const [prefs, setPrefs] = useState(preferences);
   const [storiesText, setStoriesText] = useState(stories);
   const [resumeText, setResumeText] = useState(resume);
-  const [status, setStatus] = useState<Record<string, string>>({});
 
   async function save(section: "profile" | "preferences" | "stories" | "resume") {
     const body: Record<string, unknown> = {};
@@ -46,8 +54,7 @@ export function ProfileEditor({ profile, preferences, stories, resume, isSample 
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
     });
-    setStatus((s) => ({ ...s, [section]: "Saved" }));
-    setTimeout(() => setStatus((s) => ({ ...s, [section]: "" })), 1500);
+    toast(`${SECTION_LABEL[section]} saved`);
   }
 
   return (
@@ -81,55 +88,60 @@ export function ProfileEditor({ profile, preferences, stories, resume, isSample 
                 ] as const
               ).map(([key, label]) => (
                 <div key={key} className="flex flex-col gap-1">
-                  <Label>{label}</Label>
+                  <Label htmlFor={`profile-${key}`}>{label}</Label>
                   <Input
+                    id={`profile-${key}`}
                     value={(p[key] as string) ?? ""}
                     onChange={(e) => setP({ ...p, [key]: e.target.value })}
                   />
                 </div>
               ))}
               <div className="flex flex-col gap-1">
-                <Label>Years of experience</Label>
+                <Label htmlFor="profile-years-of-experience">Years of experience</Label>
                 <Input
+                  id="profile-years-of-experience"
                   type="number"
                   value={p.years_of_experience ?? 0}
                   onChange={(e) => setP({ ...p, years_of_experience: Number(e.target.value) })}
                 />
               </div>
               <div className="flex flex-col gap-1">
-                <Label>Notice period (days)</Label>
+                <Label htmlFor="profile-notice-period">Notice period (days)</Label>
                 <Input
+                  id="profile-notice-period"
                   type="number"
                   value={p.notice_period_days ?? 0}
                   onChange={(e) => setP({ ...p, notice_period_days: Number(e.target.value) })}
                 />
               </div>
               <div className="flex flex-col gap-1">
-                <Label>Current CTC (LPA, optional)</Label>
+                <Label htmlFor="profile-current-ctc">Current CTC (LPA, optional)</Label>
                 <Input
+                  id="profile-current-ctc"
                   type="number"
                   value={p.current_ctc_lpa ?? ""}
                   onChange={(e) => setP({ ...p, current_ctc_lpa: e.target.value ? Number(e.target.value) : null })}
                 />
               </div>
               <div className="flex flex-col gap-1">
-                <Label>Expected CTC (LPA, optional)</Label>
+                <Label htmlFor="profile-expected-ctc">Expected CTC (LPA, optional)</Label>
                 <Input
+                  id="profile-expected-ctc"
                   type="number"
                   value={p.expected_ctc_lpa ?? ""}
                   onChange={(e) => setP({ ...p, expected_ctc_lpa: e.target.value ? Number(e.target.value) : null })}
                 />
               </div>
               <div className="col-span-2 flex flex-col gap-1">
-                <Label>Cities willing to relocate to (comma separated)</Label>
+                <Label htmlFor="profile-relocate-cities">Cities willing to relocate to (comma separated)</Label>
                 <Input
+                  id="profile-relocate-cities"
                   value={csv(p.relocate_cities)}
                   onChange={(e) => setP({ ...p, relocate_cities: parseCsv(e.target.value) })}
                 />
               </div>
-              <div className="col-span-2 flex items-center gap-3 pt-2">
+              <div className="col-span-2 pt-2">
                 <Button onClick={() => save("profile")}>Save profile</Button>
-                <span className="text-xs text-muted-foreground">{status.profile}</span>
               </div>
             </CardContent>
           </Card>
@@ -139,8 +151,9 @@ export function ProfileEditor({ profile, preferences, stories, resume, isSample 
           <Card>
             <CardContent className="grid grid-cols-2 gap-3 pt-4">
               <div className="flex flex-col gap-1">
-                <Label>Posted within (hours)</Label>
+                <Label htmlFor="prefs-posted-within">Posted within (hours)</Label>
                 <Input
+                  id="prefs-posted-within"
                   type="number"
                   value={prefs.posted_within_hours}
                   onChange={(e) => setPrefs({ ...prefs, posted_within_hours: Number(e.target.value) })}
@@ -148,19 +161,25 @@ export function ProfileEditor({ profile, preferences, stories, resume, isSample 
               </div>
               <div />
               <div className="flex flex-col gap-1">
-                <Label>Roles (comma separated)</Label>
-                <Input value={csv(prefs.roles)} onChange={(e) => setPrefs({ ...prefs, roles: parseCsv(e.target.value) })} />
+                <Label htmlFor="prefs-roles">Roles (comma separated)</Label>
+                <Input
+                  id="prefs-roles"
+                  value={csv(prefs.roles)}
+                  onChange={(e) => setPrefs({ ...prefs, roles: parseCsv(e.target.value) })}
+                />
               </div>
               <div className="flex flex-col gap-1">
-                <Label>Exclude keywords (comma separated)</Label>
+                <Label htmlFor="prefs-exclude-keywords">Exclude keywords (comma separated)</Label>
                 <Input
+                  id="prefs-exclude-keywords"
                   value={csv(prefs.exclude_keywords)}
                   onChange={(e) => setPrefs({ ...prefs, exclude_keywords: parseCsv(e.target.value) })}
                 />
               </div>
               <div className="flex flex-col gap-1">
-                <Label>Min experience (years)</Label>
+                <Label htmlFor="prefs-min-experience">Min experience (years)</Label>
                 <Input
+                  id="prefs-min-experience"
                   type="number"
                   value={prefs.experience_years.min}
                   onChange={(e) =>
@@ -169,8 +188,9 @@ export function ProfileEditor({ profile, preferences, stories, resume, isSample 
                 />
               </div>
               <div className="flex flex-col gap-1">
-                <Label>Max experience (years)</Label>
+                <Label htmlFor="prefs-max-experience">Max experience (years)</Label>
                 <Input
+                  id="prefs-max-experience"
                   type="number"
                   value={prefs.experience_years.max}
                   onChange={(e) =>
@@ -179,22 +199,25 @@ export function ProfileEditor({ profile, preferences, stories, resume, isSample 
                 />
               </div>
               <div className="flex flex-col gap-1">
-                <Label>Locations (comma separated)</Label>
+                <Label htmlFor="prefs-locations">Locations (comma separated)</Label>
                 <Input
+                  id="prefs-locations"
                   value={csv(prefs.locations)}
                   onChange={(e) => setPrefs({ ...prefs, locations: parseCsv(e.target.value) })}
                 />
               </div>
               <div className="flex flex-col gap-1">
-                <Label>Work modes (comma separated)</Label>
+                <Label htmlFor="prefs-work-modes">Work modes (comma separated)</Label>
                 <Input
+                  id="prefs-work-modes"
                   value={csv(prefs.work_modes)}
                   onChange={(e) => setPrefs({ ...prefs, work_modes: parseCsv(e.target.value) })}
                 />
               </div>
               <div className="flex flex-col gap-1">
-                <Label>Min salary (INR LPA, optional)</Label>
+                <Label htmlFor="prefs-min-salary">Min salary (INR LPA, optional)</Label>
                 <Input
+                  id="prefs-min-salary"
                   type="number"
                   value={prefs.salary_lpa.min ?? ""}
                   onChange={(e) =>
@@ -203,8 +226,9 @@ export function ProfileEditor({ profile, preferences, stories, resume, isSample 
                 />
               </div>
               <div className="flex flex-col gap-1">
-                <Label>Max salary (INR LPA, optional)</Label>
+                <Label htmlFor="prefs-max-salary">Max salary (INR LPA, optional)</Label>
                 <Input
+                  id="prefs-max-salary"
                   type="number"
                   value={prefs.salary_lpa.max ?? ""}
                   onChange={(e) =>
@@ -213,15 +237,15 @@ export function ProfileEditor({ profile, preferences, stories, resume, isSample 
                 />
               </div>
               <div className="col-span-2 flex flex-col gap-1">
-                <Label>Blocked companies (comma separated)</Label>
+                <Label htmlFor="prefs-blocked-companies">Blocked companies (comma separated)</Label>
                 <Input
+                  id="prefs-blocked-companies"
                   value={csv(prefs.companies_block)}
                   onChange={(e) => setPrefs({ ...prefs, companies_block: parseCsv(e.target.value) })}
                 />
               </div>
-              <div className="col-span-2 flex items-center gap-3 pt-2">
+              <div className="col-span-2 pt-2">
                 <Button onClick={() => save("preferences")}>Save preferences</Button>
-                <span className="text-xs text-muted-foreground">{status.preferences}</span>
               </div>
             </CardContent>
           </Card>
@@ -230,10 +254,12 @@ export function ProfileEditor({ profile, preferences, stories, resume, isSample 
         <TabsContent value="stories">
           <Card>
             <CardContent className="flex flex-col gap-3 pt-4">
-              <Textarea rows={20} value={storiesText} onChange={(e) => setStoriesText(e.target.value)} />
-              <div className="flex items-center gap-3">
+              <Label htmlFor="profile-stories" className="sr-only">
+                Stories
+              </Label>
+              <Textarea id="profile-stories" rows={20} value={storiesText} onChange={(e) => setStoriesText(e.target.value)} />
+              <div>
                 <Button onClick={() => save("stories")}>Save stories</Button>
-                <span className="text-xs text-muted-foreground">{status.stories}</span>
               </div>
             </CardContent>
           </Card>
@@ -242,14 +268,22 @@ export function ProfileEditor({ profile, preferences, stories, resume, isSample 
         <TabsContent value="resume">
           <Card>
             <CardContent className="flex flex-col gap-3 pt-4">
-              <p className="text-xs text-muted-foreground">
+              <p className="text-xs text-muted-foreground" id="resume-md-hint">
                 Editing the Markdown resume here. To use a PDF instead, drop a <code>resume.pdf</code> into{" "}
                 <code>data/profile/</code> — it takes priority and is parsed automatically.
               </p>
-              <Textarea rows={24} value={resumeText} onChange={(e) => setResumeText(e.target.value)} />
-              <div className="flex items-center gap-3">
+              <Label htmlFor="profile-resume" className="sr-only">
+                Resume (Markdown)
+              </Label>
+              <Textarea
+                id="profile-resume"
+                aria-describedby="resume-md-hint"
+                rows={24}
+                value={resumeText}
+                onChange={(e) => setResumeText(e.target.value)}
+              />
+              <div>
                 <Button onClick={() => save("resume")}>Save resume</Button>
-                <span className="text-xs text-muted-foreground">{status.resume}</span>
               </div>
             </CardContent>
           </Card>

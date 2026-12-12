@@ -54,7 +54,11 @@ export function SettingsForm({ initial }: { initial: AppSettings }) {
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-2 max-w-xs">
+          <Label htmlFor="settings-llm-provider" className="sr-only">
+            LLM provider
+          </Label>
           <Select
+            id="settings-llm-provider"
             value={settings.llmProvider}
             onChange={(e) => update({ llmProvider: e.target.value as AppSettings["llmProvider"] })}
           >
@@ -76,7 +80,11 @@ export function SettingsForm({ initial }: { initial: AppSettings }) {
           <CardDescription>Default tone for newly generated content. Each item can still be regenerated with a different tone.</CardDescription>
         </CardHeader>
         <CardContent className="max-w-xs">
+          <Label htmlFor="settings-default-tone" className="sr-only">
+            Default tone
+          </Label>
           <Select
+            id="settings-default-tone"
             value={settings.tone}
             onChange={(e) => update({ tone: e.target.value as AppSettings["tone"] })}
           >
