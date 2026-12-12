@@ -11,6 +11,7 @@ import { Card } from "@/components/ui/card";
 import { Skeleton, SkeletonTable } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
 import { useToast } from "@/components/ui/toast";
+import { useHotkeys } from "@/lib/hooks/use-hotkeys";
 import { FiltersBar } from "@/components/jobs/filters-bar";
 import { SearchX } from "lucide-react";
 import type { jobs as jobsTable } from "@/lib/db/schema";
@@ -80,6 +81,8 @@ export function JobsTable() {
     setRefreshing(false);
     await load();
   }
+
+  useHotkeys({ r: refresh }, !refreshing);
 
   async function updateStatus(id: string, status: string) {
     const previous = jobs.find((j) => j.id === id)?.status;
@@ -183,6 +186,7 @@ export function JobsTable() {
           <Button onClick={refresh} disabled={refreshing}>
             {refreshing ? "Refreshing…" : "Refresh jobs"}
           </Button>
+          <kbd className="hidden rounded border border-border px-1 py-0.5 text-[10px] text-muted-foreground sm:inline">r</kbd>
           <span className="text-xs text-muted-foreground">{refreshMsg || (!loading && `Showing ${visibleJobs.length} of ${jobs.length} jobs`)}</span>
         </div>
         <a href="/api/jobs?format=csv" download="jobs.csv">

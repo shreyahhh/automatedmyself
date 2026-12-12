@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Modal } from "@/components/ui/modal";
 import { useToast } from "@/components/ui/toast";
+import { useHotkeys } from "@/lib/hooks/use-hotkeys";
 import type { generatedContent } from "@/lib/db/schema";
 
 type ContentRow = typeof generatedContent.$inferSelect & { referencedBullets?: string[] };
@@ -23,9 +24,24 @@ export interface GeneratedItemProps {
   tone: "concise" | "warm" | "formal";
   soundLikeMe?: boolean;
   onChanged: () => void;
+  /** Only safe when exactly one GeneratedItem is visible for this kind (cover letter, cold email) — on tabs with several (Screening answers, Custom Q&A) a bare keypress would have no unambiguous target. */
+  enableHotkeys?: boolean;
 }
 
-export function GeneratedItem({ jobId, kind, questionId, question, label, items, factual, allowReuse, tone, soundLikeMe, onChanged }: GeneratedItemProps) {
+export function GeneratedItem({
+  jobId,
+  kind,
+  questionId,
+  question,
+  label,
+  items,
+  factual,
+  allowReuse,
+  tone,
+  soundLikeMe,
+  onChanged,
+  enableHotkeys,
+}: GeneratedItemProps) {
   const router = useRouter();
   const { toast } = useToast();
   const latest = items[0];
@@ -123,6 +139,11 @@ export function GeneratedItem({ jobId, kind, questionId, question, label, items,
     setBusy(false);
   }
 
+  function copy() {
+    navigator.clipboard.writeText(draft);
+    toast("Copied to clipboard");
+  }
+
   async function approve() {
     if (!latest) return;
     const res = await fetch("/api/kit/approve", {
@@ -139,6 +160,15 @@ export function GeneratedItem({ jobId, kind, questionId, question, label, items,
     onChanged();
     if (data.jobStatusChanged) router.refresh();
   }
+
+  useHotkeys(
+    {
+      g: () => !factual && requestRun("generate"),
+      c: copy,
+      a: approve,
+    },
+    enableHotkeys && !busy
+  );
 
   return (
     <div
@@ -200,22 +230,20 @@ export function GeneratedItem({ jobId, kind, questionId, question, label, items,
             Refresh from profile
           </Button>
         )}
-        <Button
-          size="sm"
-          variant="ghost"
-          onClick={() => {
-            navigator.clipboard.writeText(draft);
-            toast("Copied to clipboard");
-          }}
-        >
+        {enableHotkeys && !factual && (
+          <kbd className="hidden rounded border border-border px-1 py-0.5 text-[10px] text-muted-foreground sm:inline">g</kbd>
+        )}
+        <Button size="sm" variant="ghost" onClick={copy}>
           Copy
         </Button>
+        {enableHotkeys && <kbd className="hidden rounded border border-border px-1 py-0.5 text-[10px] text-muted-foreground sm:inline">c</kbd>}
         <Button size="sm" variant="ghost" onClick={saveEdit} disabled={busy || draft === latest?.content}>
           Save edit
         </Button>
         <Button size="sm" variant={primaryAction === "approve" ? "default" : "ghost"} onClick={approve} disabled={!latest}>
           Approve
         </Button>
+        {enableHotkeys && <kbd className="hidden rounded border border-border px-1 py-0.5 text-[10px] text-muted-foreground sm:inline">a</kbd>}
         {items.length > 1 && (
           <Button size="sm" variant="ghost" onClick={() => setShowHistory((s) => !s)}>
             {showHistory ? "Hide history" : `History (${items.length})`}

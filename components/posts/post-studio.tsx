@@ -10,6 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
+import { useHotkeys } from "@/lib/hooks/use-hotkeys";
 import { PostCard } from "@/components/posts/post-card";
 import { PILLARS } from "@/lib/posts/pillars";
 import type { posts as postsTable } from "@/lib/db/schema";
@@ -84,6 +85,8 @@ export function PostStudio() {
     await load();
   }
 
+  useHotkeys({ g: () => generate("generate") });
+
   const visible = filter === "all" ? posts : posts.filter((p) => p.status === filter);
 
   return (
@@ -122,6 +125,7 @@ export function PostStudio() {
           <Button size="sm" onClick={() => generate("generate")}>
             Generate
           </Button>
+          <kbd className="hidden rounded border border-border px-1 py-0.5 text-[10px] text-muted-foreground sm:inline">g</kbd>
           <Button size="sm" variant="outline" onClick={() => generate("template")}>
             Use template
           </Button>

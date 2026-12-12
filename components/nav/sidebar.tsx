@@ -4,15 +4,17 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { animate } from "animejs";
-import { Menu, X, Sparkles, Search } from "lucide-react";
+import { Menu, X, Sparkles, Search, Keyboard } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { NAV_GROUPS, activeHrefFor } from "@/lib/nav/links";
 import { useCommandPalette } from "@/components/nav/command-palette";
+import { useShortcutsHelp } from "@/components/nav/shortcuts-help";
 
 export function Sidebar({ appName }: { appName: string }) {
   const pathname = usePathname();
   const { open: openPalette } = useCommandPalette();
+  const { open: openShortcuts } = useShortcutsHelp();
   const [open, setOpen] = useState(false);
   const navRef = useRef<HTMLDivElement>(null);
   const highlightRef = useRef<HTMLDivElement>(null);
@@ -132,6 +134,17 @@ export function Sidebar({ appName }: { appName: string }) {
           <kbd className="rounded border border-border px-1 py-0.5 text-[10px]">⌘K</kbd>
         </button>
         {nav}
+        <button
+          type="button"
+          onClick={openShortcuts}
+          className="mt-2 hidden items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-xs text-muted-foreground hover:bg-accent hover:text-accent-foreground md:flex"
+        >
+          <span className="flex items-center gap-2">
+            <Keyboard className="h-3.5 w-3.5" />
+            Keyboard shortcuts
+          </span>
+          <kbd className="rounded border border-border px-1 py-0.5 text-[10px]">?</kbd>
+        </button>
         <div className="mt-2 flex items-center justify-between gap-2 px-2">
           <p className="text-xs text-muted-foreground">Mock mode runs everything locally.</p>
           <div className="hidden md:block">

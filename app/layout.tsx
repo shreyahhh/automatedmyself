@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Sidebar } from "@/components/nav/sidebar";
 import { CommandPaletteProvider } from "@/components/nav/command-palette";
+import { ShortcutsHelpProvider } from "@/components/nav/shortcuts-help";
 import { ToastProvider } from "@/components/ui/toast";
 import { config } from "@/lib/config";
 import { themeInitScript } from "@/lib/theme";
@@ -20,12 +21,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body className="antialiased">
         <ToastProvider>
-          <CommandPaletteProvider>
-            <div className="flex min-h-screen flex-col md:flex-row">
-              <Sidebar appName={config.appName} />
-              <main className="flex-1 overflow-y-auto p-4 sm:p-6">{children}</main>
-            </div>
-          </CommandPaletteProvider>
+          <ShortcutsHelpProvider>
+            <CommandPaletteProvider>
+              <div className="flex min-h-screen flex-col md:flex-row">
+                <Sidebar appName={config.appName} />
+                <main className="flex-1 overflow-y-auto p-4 sm:p-6">{children}</main>
+              </div>
+            </CommandPaletteProvider>
+          </ShortcutsHelpProvider>
         </ToastProvider>
       </body>
     </html>

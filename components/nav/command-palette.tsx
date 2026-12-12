@@ -56,6 +56,15 @@ export function CommandPaletteProvider({ children }: { children: React.ReactNode
         e.preventDefault();
         if (dialogRef.current?.open) close();
         else open();
+        return;
+      }
+      if (e.key === "/" && !e.metaKey && !e.ctrlKey && !e.altKey && !dialogRef.current?.open) {
+        const target = e.target;
+        const isEditable =
+          target instanceof HTMLElement && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable);
+        if (isEditable) return;
+        e.preventDefault();
+        open();
       }
     }
     window.addEventListener("keydown", onKeyDown);

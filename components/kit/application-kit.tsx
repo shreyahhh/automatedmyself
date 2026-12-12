@@ -87,6 +87,7 @@ export function ApplicationKit({ jobId }: { jobId: string }) {
               tone={tone}
               soundLikeMe={soundLikeMe}
               onChanged={load}
+              enableHotkeys
             />
           </TabsContent>
 
@@ -148,6 +149,7 @@ export function ApplicationKit({ jobId }: { jobId: string }) {
               tone={tone}
               soundLikeMe={soundLikeMe}
               onChanged={load}
+              enableHotkeys
             />
           </TabsContent>
         </Tabs>
