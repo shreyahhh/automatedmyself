@@ -8,15 +8,33 @@ import { JobMiniRow } from "@/components/dashboard/job-mini-row";
 import { NeedsAttention } from "@/components/dashboard/needs-attention";
 import { StatTile } from "@/components/dashboard/stat-tile";
 import { WeeklyDigest } from "@/components/dashboard/weekly-digest";
+import { TrendsStrip } from "@/components/dashboard/trends-strip";
 
 export const dynamic = "force-dynamic";
 
 export default async function DashboardPage() {
-  const { topNewJobs, needsFollowUp, activeProjects, postIdeas, draftPostsCount, needsAttention } = await getDashboardData();
+  const {
+    topNewJobs,
+    needsFollowUp,
+    activeProjects,
+    postIdeas,
+    draftPostsCount,
+    needsAttention,
+    greeting,
+    firstName,
+    trends,
+    daysSinceApplication,
+  } = await getDashboardData();
 
   return (
     <div className="flex flex-col gap-4">
-      <PageHeader icon={LayoutDashboard} title="Dashboard" description="Your morning screen — everything that needs a look today." />
+      <PageHeader
+        icon={LayoutDashboard}
+        title="Dashboard"
+        description={`${greeting}${firstName ? `, ${firstName}` : ""} — here's what needs a look today.`}
+      />
+
+      <TrendsStrip trends={trends} daysSinceApplication={daysSinceApplication} />
 
       <NeedsAttention items={needsAttention} />
 
