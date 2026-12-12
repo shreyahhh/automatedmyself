@@ -1,18 +1,5 @@
 import { test, expect } from "@playwright/test";
-
-const PAGES: { path: string; heading: string }[] = [
-  { path: "/", heading: "Dashboard" },
-  { path: "/jobs", heading: "Jobs" },
-  { path: "/analytics", heading: "Analytics" },
-  { path: "/answers", heading: "Answer Bank" },
-  { path: "/documents", heading: "Documents" },
-  { path: "/projects", heading: "Projects" },
-  { path: "/email", heading: "Email" },
-  { path: "/calendar", heading: "Calendar" },
-  { path: "/posts", heading: "Post studio" },
-  { path: "/profile", heading: "Profile" },
-  { path: "/settings", heading: "Settings" },
-];
+import { PAGES } from "./fixtures/pages";
 
 test.describe("Command Center smoke test (mock mode)", () => {
   test("every page loads without a server/client error", async ({ page }) => {
@@ -41,7 +28,7 @@ test.describe("Command Center smoke test (mock mode)", () => {
     const generateButton = page.getByRole("button", { name: "Generate", exact: true }).first();
     await generateButton.click();
 
-    await expect(page.getByText(/generated \(mock\)/i)).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByText(/generated a new draft \(mock\)/i)).toBeVisible({ timeout: 10_000 });
     const content = await coverLetterBox.inputValue();
     expect(content.length).toBeGreaterThan(0);
 

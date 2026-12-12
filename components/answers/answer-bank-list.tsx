@@ -8,20 +8,28 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { EmptyState } from "@/components/ui/empty-state";
+import { SkeletonList } from "@/components/ui/skeleton";
+import { Modal } from "@/components/ui/modal";
+import { useToast } from "@/components/ui/toast";
 import type { answerBank } from "@/lib/db/schema";
 
 type AnswerRow = typeof answerBank.$inferSelect;
 
 export function AnswerBankList() {
+  const { toast } = useToast();
   const [items, setItems] = useState<AnswerRow[]>([]);
+  const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState<Record<string, string>>({});
   const [newQ, setNewQ] = useState("");
   const [newA, setNewA] = useState("");
+  const [pendingDelete, setPendingDelete] = useState<AnswerRow | null>(null);
 
   const load = useCallback(async () => {
+    setLoading(true);
     const res = await fetch("/api/answer-bank");
     const data = await res.json();
     setItems(data.items);
+    setLoading(false);
   }, []);
 
   useEffect(() => {
@@ -36,6 +44,7 @@ export function AnswerBankList() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ id, question, answer }),
     });
+    toast("Saved");
     await load();
   }
 
@@ -45,6 +54,8 @@ export function AnswerBankList() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ id }),
     });
+    setPendingDelete(null);
+    toast("Answer deleted");
     await load();
   }
 
@@ -57,6 +68,7 @@ export function AnswerBankList() {
     });
     setNewQ("");
     setNewA("");
+    toast("Added to Answer Bank");
     await load();
   }
 
@@ -67,46 +79,73 @@ export function AnswerBankList() {
           <CardTitle>Add an answer</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-2">
-          <Label className="text-xs">Question</Label>
-          <Input value={newQ} onChange={(e) => setNewQ(e.target.value)} placeholder="e.g. Tell us about yourself" />
-          <Label className="text-xs">Answer</Label>
-          <Textarea rows={3} value={newA} onChange={(e) => setNewA(e.target.value)} />
+          <Label htmlFor="new-question" className="text-xs">
+            Question
+          </Label>
+          <Input id="new-question" value={newQ} onChange={(e) => setNewQ(e.target.value)} placeholder="e.g. Tell us about yourself" />
+          <Label htmlFor="new-answer" className="text-xs">
+            Answer
+          </Label>
+          <Textarea id="new-answer" rows={3} value={newA} onChange={(e) => setNewA(e.target.value)} />
           <Button size="sm" className="w-fit" onClick={addNew}>
             Add
           </Button>
         </CardContent>
       </Card>
 
-      {items.length === 0 && (
+      {loading ? (
+        <SkeletonList rows={3} />
+      ) : items.length === 0 ? (
         <EmptyState
           icon={BookMarked}
           title="No approved answers yet"
           description="Approve a generated answer on a job page and it'll show up here for reuse."
         />
+      ) : (
+        items.map((item) => (
+          <Card key={item.id}>
+            <CardHeader>
+              <CardTitle className="text-sm">{item.question}</CardTitle>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-2">
+              <Label htmlFor={`answer-${item.id}`} className="sr-only">
+                Answer to &quot;{item.question}&quot;
+              </Label>
+              <Textarea
+                id={`answer-${item.id}`}
+                rows={3}
+                defaultValue={item.answer}
+                onChange={(e) => setEditing((prev) => ({ ...prev, [item.id]: e.target.value }))}
+              />
+              <div className="flex gap-2">
+                <Button size="sm" variant="outline" onClick={() => save(item.id, item.question)}>
+                  Save
+                </Button>
+                <Button size="sm" variant="ghost" onClick={() => setPendingDelete(item)}>
+                  Delete
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        ))
       )}
 
-      {items.map((item) => (
-        <Card key={item.id}>
-          <CardHeader>
-            <CardTitle className="text-sm">{item.question}</CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-2">
-            <Textarea
-              rows={3}
-              defaultValue={item.answer}
-              onChange={(e) => setEditing((prev) => ({ ...prev, [item.id]: e.target.value }))}
-            />
-            <div className="flex gap-2">
-              <Button size="sm" variant="outline" onClick={() => save(item.id, item.question)}>
-                Save
-              </Button>
-              <Button size="sm" variant="ghost" onClick={() => remove(item.id)}>
-                Delete
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      ))}
+      <Modal
+        open={pendingDelete !== null}
+        onClose={() => setPendingDelete(null)}
+        title="Delete this answer?"
+        description={pendingDelete ? `"${pendingDelete.question}" will be removed from the Answer Bank. This can't be undone.` : undefined}
+        footer={
+          <>
+            <Button size="sm" variant="ghost" onClick={() => setPendingDelete(null)}>
+              Cancel
+            </Button>
+            <Button size="sm" variant="destructive" onClick={() => pendingDelete && remove(pendingDelete.id)}>
+              Delete
+            </Button>
+          </>
+        }
+      />
     </div>
   );
 }

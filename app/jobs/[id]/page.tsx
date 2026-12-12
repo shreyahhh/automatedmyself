@@ -5,7 +5,6 @@ import { jobs } from "@/lib/db/schema";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
-import { AnimatedNumber } from "@/components/ui/animated-number";
 import { StatusControl } from "@/components/jobs/status-control";
 import { relativeTime, formatIST } from "@/lib/time";
 import { ApplicationKit } from "@/components/kit/application-kit";
@@ -62,19 +61,17 @@ export default async function JobDetailPage({ params }: { params: Promise<{ id: 
           <CardHeader>
             <CardTitle className="flex items-baseline gap-1.5">
               Match score:
-              <span className="font-mono text-base font-bold text-primary">
-                <AnimatedNumber value={job.matchScore} />
-              </span>
+              <span className="font-mono text-base font-bold text-primary">{job.matchScore}</span>
             </CardTitle>
           </CardHeader>
           <CardContent className="text-sm">
             {matchReasons?.matches.map((m, i) => (
-              <p key={i} className="text-emerald-700 dark:text-emerald-400">
+              <p key={i} className="text-success">
                 + {m}
               </p>
             ))}
             {matchReasons?.gaps.map((g, i) => (
-              <p key={i} className="text-amber-700 dark:text-amber-400">
+              <p key={i} className="text-warning">
                 − {g}
               </p>
             ))}

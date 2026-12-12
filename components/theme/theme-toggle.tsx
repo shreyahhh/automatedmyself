@@ -3,16 +3,18 @@
 import { useEffect, useState } from "react";
 import { Moon, Sun } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { resolveInitialTheme, THEME_STORAGE_KEY, type Theme } from "@/lib/theme";
+import { THEME_STORAGE_KEY, type Theme } from "@/lib/theme";
 
 export function ThemeToggle() {
   const [theme, setTheme] = useState<Theme>("light");
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
-    const stored = window.localStorage.getItem(THEME_STORAGE_KEY);
-    const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-    setTheme(resolveInitialTheme(stored, prefersDark));
+    // Read the class the anti-flash inline script (layout.tsx) already applied,
+    // rather than re-deriving it from matchMedia a second time — two independent
+    // reads of prefers-color-scheme could disagree and permanently desync this
+    // button's belief about the theme from what's actually on <html>.
+    setTheme(document.documentElement.classList.contains("dark") ? "dark" : "light");
     setMounted(true);
   }, []);
 

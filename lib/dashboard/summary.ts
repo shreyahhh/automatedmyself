@@ -3,6 +3,70 @@ import { jobs, emails, calendarEvents, projects, posts } from "@/lib/db/schema";
 import { getActiveFilters } from "@/lib/jobs/activeFilters";
 import { filterJobs, preferencesToFilterOptions } from "@/lib/jobs/filters";
 import { isFollowUpDue } from "@/lib/jobs/followUp";
+import { formatIST, relativeTime } from "@/lib/time";
+
+export interface AttentionItem {
+  id: string;
+  kind: "interview" | "followup" | "event" | "email";
+  title: string;
+  meta: string;
+  href?: string;
+  badge?: { label: string; variant: "warning" | "outline" | "success" };
+}
+
+/**
+ * One ranked feed instead of separate equal-weight cards: today's interviews
+ * first (most time-bound), then overdue follow-ups, then the rest of today's
+ * calendar, then whatever's left of the highest-priority emails. Capped so
+ * it stays scannable in a few seconds.
+ */
+function buildNeedsAttention(
+  todaysEvents: (typeof calendarEvents.$inferSelect)[],
+  needsFollowUp: (typeof jobs.$inferSelect)[],
+  topEmails: (typeof emails.$inferSelect)[]
+): AttentionItem[] {
+  const interviews = todaysEvents.filter((e) => e.isInterview);
+  const otherEvents = todaysEvents.filter((e) => !e.isInterview);
+
+  const items: AttentionItem[] = [
+    ...interviews.map((e): AttentionItem => ({
+      id: `interview-${e.id}`,
+      kind: "interview",
+      title: e.title,
+      meta: formatIST(e.start, "HH:mm"),
+      href: e.linkedJobId ? `/jobs/${e.linkedJobId}` : "/calendar",
+      badge: { label: "Interview", variant: "warning" },
+    })),
+    ...needsFollowUp.map((job): AttentionItem => ({
+      id: `followup-${job.id}`,
+      kind: "followup",
+      title: `${job.title} · ${job.company}`,
+      meta: `Applied ${relativeTime(job.statusUpdatedAt)} — due a follow-up`,
+      href: `/jobs/${job.id}`,
+      badge: { label: "Follow up", variant: "outline" },
+    })),
+    ...otherEvents.map((e): AttentionItem => ({
+      id: `event-${e.id}`,
+      kind: "event",
+      title: e.title,
+      meta: formatIST(e.start, "HH:mm"),
+      href: e.linkedJobId ? `/jobs/${e.linkedJobId}` : "/calendar",
+    })),
+    ...topEmails
+      .filter((e) => e.priorityScore >= 50)
+      .slice(0, 3)
+      .map((e): AttentionItem => ({
+        id: `email-${e.id}`,
+        kind: "email",
+        title: e.subject,
+        meta: e.priorityReason ?? "Priority email",
+        href: e.linkedJobId ? `/jobs/${e.linkedJobId}` : "/email",
+        badge: { label: String(e.priorityScore), variant: "success" },
+      })),
+  ];
+
+  return items.slice(0, 6);
+}
 
 export async function getDashboardData() {
   const [allJobs, allEmails, allEvents, allProjects, allPosts] = await Promise.all([
@@ -32,10 +96,21 @@ export async function getDashboardData() {
     .filter((p) => (p.manualStatus ?? p.activityStatus) === "Active")
     .sort((a, b) => (b.lastCommitAt ? new Date(b.lastCommitAt).getTime() : 0) - (a.lastCommitAt ? new Date(a.lastCommitAt).getTime() : 0));
 
-  const postIdeas = [...allPosts]
+  const draftPosts = [...allPosts]
     .filter((p) => p.status === "Draft")
-    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
-    .slice(0, 3);
+    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  const postIdeas = draftPosts.slice(0, 3);
 
-  return { topNewJobs, needsFollowUp, topEmails, todaysEvents, activeProjects, postIdeas };
+  const needsAttention = buildNeedsAttention(todaysEvents, needsFollowUp, topEmails);
+
+  return {
+    topNewJobs,
+    needsFollowUp,
+    topEmails,
+    todaysEvents,
+    activeProjects,
+    postIdeas,
+    draftPostsCount: draftPosts.length,
+    needsAttention,
+  };
 }

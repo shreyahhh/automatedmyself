@@ -4,45 +4,17 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { animate } from "animejs";
-import {
-  LayoutDashboard,
-  Briefcase,
-  FolderGit2,
-  Mail,
-  CalendarDays,
-  MessagesSquare,
-  UserCircle,
-  Settings,
-  BookMarked,
-  BarChart3,
-  FolderLock,
-  Menu,
-  X,
-  Sparkles,
-} from "lucide-react";
+import { Menu, X, Sparkles, Search, Keyboard } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
-
-const links = [
-  { href: "/", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/jobs", label: "Jobs", icon: Briefcase },
-  { href: "/analytics", label: "Analytics", icon: BarChart3 },
-  { href: "/answers", label: "Answer Bank", icon: BookMarked },
-  { href: "/documents", label: "Documents", icon: FolderLock },
-  { href: "/projects", label: "Projects", icon: FolderGit2 },
-  { href: "/email", label: "Email", icon: Mail },
-  { href: "/calendar", label: "Calendar", icon: CalendarDays },
-  { href: "/posts", label: "Post studio", icon: MessagesSquare },
-  { href: "/profile", label: "Profile", icon: UserCircle },
-  { href: "/settings", label: "Settings", icon: Settings },
-];
-
-function activeHrefFor(pathname: string | null): string | undefined {
-  return links.find((l) => (l.href === "/" ? pathname === "/" : pathname?.startsWith(l.href)))?.href;
-}
+import { NAV_GROUPS, activeHrefFor } from "@/lib/nav/links";
+import { useCommandPalette } from "@/components/nav/command-palette";
+import { useShortcutsHelp } from "@/components/nav/shortcuts-help";
 
 export function Sidebar({ appName }: { appName: string }) {
   const pathname = usePathname();
+  const { open: openPalette } = useCommandPalette();
+  const { open: openShortcuts } = useShortcutsHelp();
   const [open, setOpen] = useState(false);
   const navRef = useRef<HTMLDivElement>(null);
   const highlightRef = useRef<HTMLDivElement>(null);
@@ -76,27 +48,34 @@ export function Sidebar({ appName }: { appName: string }) {
         className="absolute left-0 w-full rounded-md border-l-2 border-primary bg-primary/10 opacity-0"
         style={{ transitionProperty: "none" }}
       />
-      {links.map(({ href, label, icon: Icon }) => {
-        const active = activeHrefFor(pathname) === href;
-        return (
-          <Link
-            key={href}
-            href={href}
-            ref={(node) => {
-              if (node) linkRefs.current.set(href, node);
-              else linkRefs.current.delete(href);
-            }}
-            onClick={() => setOpen(false)}
-            className={cn(
-              "relative z-10 flex items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-colors",
-              active ? "font-medium text-primary" : "text-muted-foreground hover:bg-accent hover:text-accent-foreground"
-            )}
-          >
-            <Icon className="h-4 w-4 shrink-0" />
-            {label}
-          </Link>
-        );
-      })}
+      {NAV_GROUPS.map((group, i) => (
+        <div key={group.label ?? `group-${i}`} className={cn("flex flex-col gap-1", i > 0 && "mt-3 border-t border-border pt-3")}>
+          {group.label && (
+            <p className="px-2 text-[11px] font-medium uppercase tracking-wide text-muted-foreground/70">{group.label}</p>
+          )}
+          {group.links.map(({ href, label, icon: Icon }) => {
+            const active = activeHrefFor(pathname) === href;
+            return (
+              <Link
+                key={href}
+                href={href}
+                ref={(node) => {
+                  if (node) linkRefs.current.set(href, node);
+                  else linkRefs.current.delete(href);
+                }}
+                onClick={() => setOpen(false)}
+                className={cn(
+                  "relative z-10 flex items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-colors",
+                  active ? "font-medium text-primary" : "text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+                )}
+              >
+                <Icon className="h-4 w-4 shrink-0" />
+                {label}
+              </Link>
+            );
+          })}
+        </div>
+      ))}
     </nav>
   );
 
@@ -109,6 +88,14 @@ export function Sidebar({ appName }: { appName: string }) {
           {appName}
         </div>
         <div className="flex items-center gap-1">
+          <button
+            type="button"
+            aria-label="Search"
+            onClick={openPalette}
+            className="rounded-md p-2 text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+          >
+            <Search className="h-5 w-5" />
+          </button>
           <ThemeToggle />
           <button
             type="button"
@@ -131,11 +118,33 @@ export function Sidebar({ appName }: { appName: string }) {
           open && "translate-x-0"
         )}
       >
-        <div className="mb-6 hidden items-center gap-2 px-2 text-lg font-semibold md:flex">
+        <div className="mb-4 hidden items-center gap-2 px-2 text-lg font-semibold md:flex">
           <Sparkles className="h-5 w-5 text-primary" />
           {appName}
         </div>
+        <button
+          type="button"
+          onClick={openPalette}
+          className="mb-4 hidden items-center justify-between gap-2 rounded-md border border-border bg-background px-2.5 py-1.5 text-xs text-muted-foreground hover:bg-accent hover:text-accent-foreground md:flex"
+        >
+          <span className="flex items-center gap-2">
+            <Search className="h-3.5 w-3.5" />
+            Search
+          </span>
+          <kbd className="rounded border border-border px-1 py-0.5 text-[10px]">⌘K</kbd>
+        </button>
         {nav}
+        <button
+          type="button"
+          onClick={openShortcuts}
+          className="mt-2 hidden items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-xs text-muted-foreground hover:bg-accent hover:text-accent-foreground md:flex"
+        >
+          <span className="flex items-center gap-2">
+            <Keyboard className="h-3.5 w-3.5" />
+            Keyboard shortcuts
+          </span>
+          <kbd className="rounded border border-border px-1 py-0.5 text-[10px]">?</kbd>
+        </button>
         <div className="mt-2 flex items-center justify-between gap-2 px-2">
           <p className="text-xs text-muted-foreground">Mock mode runs everything locally.</p>
           <div className="hidden md:block">

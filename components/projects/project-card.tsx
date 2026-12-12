@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Select } from "@/components/ui/select";
+import { Label } from "@/components/ui/label";
 import { CommitHeatmap } from "@/components/projects/commit-heatmap";
 import { relativeTime } from "@/lib/time";
 import type { projects as projectsTable } from "@/lib/db/schema";
@@ -43,9 +44,17 @@ export function ProjectCard({ project, onChanged }: { project: ProjectRow; onCha
         </Badge>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
-        <div className="flex items-center justify-between text-xs text-muted-foreground">
-          <span>Last commit: {relativeTime(project.lastCommitAt)}</span>
-          <span>Completion: {project.completionPct}%</span>
+        <p className="rounded-md border border-border bg-accent/40 p-2 text-sm">
+          <span className="font-medium text-accent-foreground">Next: </span>
+          {project.nextSuggestion}
+        </p>
+
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-muted-foreground">
+          <span>Last commit {relativeTime(project.lastCommitAt)}</span>
+          <span>{project.completionPct}% complete</span>
+          <span>
+            {project.openIssues} issues · {project.openPRs} PRs
+          </span>
         </div>
 
         <CommitHeatmap data={project.commitHeatmap as { date: string; count: number }[]} />
@@ -64,18 +73,11 @@ export function ProjectCard({ project, onChanged }: { project: ProjectRow; onCha
           ))}
         </ul>
 
-        <p className="text-xs">
-          <span className="font-medium">Next: </span>
-          {project.nextSuggestion}
-        </p>
-
-        <div className="flex items-center gap-2 text-xs">
-          <span className="text-muted-foreground">{project.openIssues} open issues · {project.openPRs} open PRs</span>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <span className="text-xs text-muted-foreground">Override:</span>
-          <Select className="h-7 w-32 text-xs" value={manualStatus} onChange={(e) => update(e.target.value)}>
+        <div className="flex items-center gap-2 border-t border-border pt-2">
+          <Label htmlFor={`override-${project.id}`} className="text-xs text-muted-foreground">
+            Override:
+          </Label>
+          <Select id={`override-${project.id}`} className="h-7 w-32 text-xs" value={manualStatus} onChange={(e) => update(e.target.value)}>
             <option value="">— none —</option>
             <option value="Active">Active</option>
             <option value="Paused">Paused</option>
