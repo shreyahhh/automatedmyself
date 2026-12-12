@@ -143,6 +143,22 @@ describe("extractJobFromApplicationEmail", () => {
     const result = extractJobFromApplicationEmail("Thanks!", "We got it.", "no-reply@smartrecruiters.com");
     expect(result).toBe(null);
   });
+
+  it("extracts the company from a 'Generic at Company' sender display name", () => {
+    // Regression: the generic-word suffix strip alone left "at Zepto" (not "Zepto") for this very
+    // common real sender format.
+    const result = extractJobFromApplicationEmail(
+      "Application received",
+      "Thank you for applying.",
+      "Careers at Zepto <careers@zepto.co.in>"
+    );
+    expect(result?.company).toBe("Zepto");
+  });
+
+  it("extracts the company from a 'Recruiting at Company' sender display name", () => {
+    const result = extractJobFromApplicationEmail("Thanks", "We got your application.", "Recruiting at Google <jobs@google.com>");
+    expect(result?.company).toBe("Google");
+  });
 });
 
 describe("extractEmailAddresses", () => {

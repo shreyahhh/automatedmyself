@@ -31,15 +31,21 @@ export interface QuestionMatch {
 }
 
 const MIN_SCORE = 0.5;
+// A ratio alone isn't enough for very short questions: "Tell me about yourself." reduces to the
+// single significant word {yourself}, and any other question sharing just that one word would hit
+// a 0.5+ ratio against a small-enough union. Requiring at least 2 shared words keeps a single
+// coincidental overlap from counting as a confident match.
+const MIN_OVERLAP = 2;
 
 /**
  * Finds the best Answer Bank match for `question` by word-overlap similarity, not just an exact
  * string match — "Why do you want to work here?" and "Why are you interested in working at our
  * company?" share enough distinctive words to match even though the text differs. Deterministic,
  * no LLM call, same style of heuristic as lib/kit/provenance.ts's resume-bullet matching. Only
- * considers approved entries with a non-empty answer, and requires at least half the words to
- * overlap (Jaccard similarity) — loose enough to catch real paraphrases, strict enough to avoid
- * matching two unrelated short questions that happen to share a word or two.
+ * considers approved entries with a non-empty answer, and requires both a minimum overlap count
+ * and at least half the words to overlap (Jaccard similarity) — loose enough to catch real
+ * paraphrases, strict enough to avoid matching two unrelated short questions that happen to share
+ * a word or two.
  */
 export function findBestMatchingAnswer(question: string, bank: AnswerBankEntry[]): QuestionMatch | null {
   const qWords = significantWords(question);
@@ -55,7 +61,7 @@ export function findBestMatchingAnswer(question: string, bank: AnswerBankEntry[]
     const union = new Set([...qWords, ...entryWords]).size;
     const score = overlap / union;
 
-    if (score >= MIN_SCORE && (!best || score > best.score)) {
+    if (overlap >= MIN_OVERLAP && score >= MIN_SCORE && (!best || score > best.score)) {
       best = { question: entry.question, answer: entry.answer, score };
     }
   }

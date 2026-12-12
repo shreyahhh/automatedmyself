@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { parseLpaPairs } from "@/lib/jobs/salaryLookup";
+import { parseLpaPairs, median } from "@/lib/jobs/salaryLookup";
 
 describe("parseLpaPairs", () => {
   it("parses a plain range with the LPA suffix", () => {
@@ -28,5 +28,22 @@ describe("parseLpaPairs", () => {
 
   it("returns an empty array when nothing looks like a salary figure", () => {
     expect(parseLpaPairs("Great place to work, read our reviews")).toEqual([]);
+  });
+});
+
+describe("median", () => {
+  it("averages the two middle values for an even-length array, not just the upper-middle one", () => {
+    // Regression: this previously returned sorted[n/2] (12), silently biasing every
+    // even-sample-count estimate toward the higher figure.
+    expect(median([10, 12])).toBe(11);
+    expect(median([10, 20])).toBe(15);
+  });
+
+  it("returns the middle value for an odd-length array", () => {
+    expect(median([5, 10, 20])).toBe(10);
+  });
+
+  it("sorts its input first, regardless of the order given", () => {
+    expect(median([20, 5, 10])).toBe(10);
   });
 });

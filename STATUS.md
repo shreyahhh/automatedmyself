@@ -2,6 +2,43 @@
 
 Phase-by-phase checklist. Updated as work progresses.
 
+## Code review pass over this session's work (this session, branch `feature/ui-redesign`)
+
+Ran `/code-review --level high` over every commit from the `.env` fix through the Analytics
+breakdown — all of today's smart-email/question-bank/personalization work. Six real findings, all
+fixed:
+
+- **`lib/email/jobFromEmail.ts`**: a very common real sender format ("Careers at Zepto",
+  "Recruiting at Google") produced the malformed company name "at Zepto" — the generic-word strip
+  only removed the leading word, not the whole "Generic at " prefix. Fixed with a dedicated pattern
+  checked first (and fixed a regex bug of my own along the way: nested `(team)?` groups were
+  capturing groups, shifting the company-name group's index).
+- **`lib/answers/questionBank.ts`**: `loadQuestionBank()` cached the parsed yaml in a module-level
+  variable that never invalidated — directly contradicting the yaml file's own header comment
+  ("safe to re-run after editing this file"). Removed the cache; it's not a hot path.
+- **`lib/jobs/refresh.ts`'s `linkOrCreateAppliedJob`**: could silently merge a brand-new
+  application into an existing same-company job that was already Rejected/Skipped/Offer — a
+  concluded outcome of its own. Now only considers New/Interested/Applied/Interviewing jobs as link
+  candidates. Also stopped matching on title words when the title is the "Role unspecified" filler
+  placeholder, which risked false-positive links via generic words like "role"/"email". Verified
+  live: a new application to a company whose only existing job is Rejected now correctly creates
+  its own row instead of merging into the old one.
+- **`lib/jobs/salaryLookup.ts`**: its `median()` returned the upper-middle value for an even number
+  of parsed figures instead of averaging the two middle values, biasing every even-sample-count
+  live salary estimate high. Fixed, and found the identical bug already present in
+  `lib/jobs/salary.ts`'s `estimateFromComparables` (pre-existing, not from today, but caught by the
+  same review and just as wrong) — fixed both.
+- **`lib/answers/matchQuestion.ts`**: a single shared word between two very short questions (e.g.
+  both reducing to just `{yourself}`) could clear the 0.5 similarity ratio and produce a confident-
+  looking but wrong fuzzy match. Added a minimum-overlap-count requirement (2+ shared words) on top
+  of the ratio.
+- **`components/email/email-list.tsx`**: the "Job-related only" filter defaults to checked, but the
+  new `jobRelated` column defaults to `false` for any email row synced before this feature shipped
+  — they'd vanish from the list until the next refresh recomputed them. Filter predicate now also
+  treats a linked job (`linkedJobId !== null`) as job-related, covering that gap.
+
+`npm run typecheck`/`lint`/`test` (199/199)/`build`/`e2e` (15/15) all green after every fix.
+
 ## Analytics response-rate breakdown (this session, branch `feature/ui-redesign`)
 
 The fifth idea from the personalization menu — not picked alongside the other four, built as a

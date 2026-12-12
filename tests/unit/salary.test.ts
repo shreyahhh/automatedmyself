@@ -73,4 +73,14 @@ describe("estimateFromComparables", () => {
     expect(est?.minLpa).toBe(12);
     expect(est?.maxLpa).toBe(18);
   });
+
+  it("averages the two middle values for an even number of comparables, not just the upper-middle one", () => {
+    // Regression: this previously returned the upper-middle value only, biasing the estimate high.
+    const est = estimateFromComparables([
+      { minLpa: 10, maxLpa: 15 },
+      { minLpa: 12, maxLpa: 19 },
+    ]);
+    expect(est?.minLpa).toBe(11);
+    expect(est?.maxLpa).toBe(17);
+  });
 });
