@@ -2,6 +2,20 @@
 
 Judgment calls made while building, and why.
 
+## Analytics response-rate breakdown (this session)
+
+- **A job counts toward every source it has, so per-source totals can sum to more than the overall
+  applied count** — a job seen via both Greenhouse and LinkedIn genuinely belongs in both buckets
+  for "where should I spend effort" purposes; forcing a single "primary" source per job would throw
+  away real information for an arbitrary tie-break rule.
+- **Sorted by sample size (largest group first), not by response rate** — a 100% response rate from
+  one job is noise, not a signal; leading with sample size keeps the more trustworthy numbers (by
+  volume) at the top instead of a flattering but meaningless 1-for-1 stat.
+- **No minimum-sample-size cutoff that hides small groups** — at this app's realistic job-tracking
+  volume (tens, not hundreds, of applications), most groups will be small for a while; hiding them
+  would make the feature show nothing useful for months. Added a caption instead, noting small
+  samples are barely a signal, and let the user judge.
+
 ## Personalization pass across Dashboard/Projects/Calendar/Jobs (this session)
 
 - **Picked from a proposed menu rather than building every idea surveyed** — the user was asked to

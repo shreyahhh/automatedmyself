@@ -1,7 +1,7 @@
 import { BarChart3 } from "lucide-react";
 import { db } from "@/lib/db/client";
 import { jobs, emails } from "@/lib/db/schema";
-import { computeFunnel, computeResponseStats } from "@/lib/jobs/analytics";
+import { computeFunnel, computeResponseStats, computeGroupedResponseStats } from "@/lib/jobs/analytics";
 import { computeSkillGaps } from "@/lib/jobs/skillGaps";
 import { extractSkills } from "@/lib/jobs/classify";
 import { getResume } from "@/lib/profile";
@@ -18,6 +18,8 @@ export default async function AnalyticsPage() {
   const response = computeResponseStats(allJobs, allEmails);
   const resumeSkills = new Set(extractSkills(resumeText).map((s) => s.toLowerCase()));
   const skillGaps = computeSkillGaps(allJobs, resumeSkills).slice(0, 8);
+  const bySource = computeGroupedResponseStats(allJobs, allEmails, (j) => (j.sources as { name: string }[]).map((s) => s.name));
+  const byRole = computeGroupedResponseStats(allJobs, allEmails, (j) => [j.roleCategory ?? "Other"]);
 
   return (
     <div className="flex flex-col gap-4">
@@ -87,6 +89,44 @@ export default async function AnalyticsPage() {
           )}
         </CardContent>
       </Card>
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle>Response rate by source</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {bySource.length === 0 ? (
+              <EmptyState title="No data yet" description="Nothing in Applied status or further with a known source." />
+            ) : (
+              <>
+                <p className="mb-3 text-xs text-muted-foreground">
+                  A job can have more than one source, so these can add up to more than your total applied — and a
+                  rate from just one or two jobs is barely a signal yet.
+                </p>
+                <FunnelChart
+                  stages={bySource.map((s) => ({ status: `${s.group} (${s.totalApplied} applied)`, count: Math.round(s.responseRate * 100) }))}
+                />
+              </>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Response rate by role category</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {byRole.length === 0 ? (
+              <EmptyState title="No data yet" description="Nothing in Applied status or further yet." />
+            ) : (
+              <FunnelChart
+                stages={byRole.map((r) => ({ status: `${r.group} (${r.totalApplied} applied)`, count: Math.round(r.responseRate * 100) }))}
+              />
+            )}
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 }

@@ -2,6 +2,19 @@
 
 Phase-by-phase checklist. Updated as work progresses.
 
+## Analytics response-rate breakdown (this session, branch `feature/ui-redesign`)
+
+The fifth idea from the personalization menu — not picked alongside the other four, built as a
+natural follow-on. New `computeGroupedResponseStats` in `lib/jobs/analytics.ts` generalizes the
+existing `computeResponseStats` eligibility/response logic across arbitrary groups instead of one
+aggregate number. Two breakdowns on the Analytics page: response rate **by job source** (a job can
+have more than one, so totals can exceed the overall applied count — documented, not a bug) and **by
+role category**. Reuses `FunnelChart` as-is, same pattern already used for the skill-gaps chart.
+Verified live against the real dev DB, including confirming the "email" source (from the earlier
+job-from-email feature) shows up correctly in the breakdown.
+
+`npm run typecheck`/`lint`/`test` (192/192)/`build`/`e2e` all green.
+
 ## Personalization pass across Dashboard/Projects/Calendar/Jobs (this session, branch `feature/ui-redesign`)
 
 Four features, picked from a grounded menu (ideas tied to data the app already has, not generic
