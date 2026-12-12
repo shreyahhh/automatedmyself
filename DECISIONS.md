@@ -2,6 +2,25 @@
 
 Judgment calls made while building, and why.
 
+## Answer Bank question bank (this session)
+
+- **Seeds blank questions only, never a guessed answer** — the whole point of this ask was "I will
+  have the answers ready," so inventing a plausible-sounding answer on her behalf would be actively
+  wrong, not just unhelpful. `answer: ""`, `approved: false` until she writes and saves a real one.
+- **Question list lives in `data/question_bank.yaml`, not hardcoded in `lib/`** — same pattern as
+  `companies.yaml`/`salary_baselines.yaml`: this is personal reference data she should be able to
+  add to or edit without touching code, not application logic.
+- **A dedicated 30-question list, not a reuse of `lib/kit/questions.ts`'s `STANDARD_QUESTIONS`** —
+  that list is tuned for the Application Kit's per-job auto-generation (it marks which questions are
+  "factual" so they're answered straight from `profile.yaml` instead of the LLM, which doesn't apply
+  to a personal reference bank), and is narrower (12 questions, mostly PM-specific) than what's
+  actually asked across applications generally. Deliberately broader here: general/motivation,
+  behavioral, product/PM-specific, and closing ("do you have questions for us").
+- **"Load common questions" is a button, not something that runs automatically on seed/refresh** —
+  unlike jobs/emails/projects (which are meant to always reflect current external state), this is a
+  one-time personal reference list she chooses to populate, not something that should silently
+  reappear or re-run on every `npm run seed`.
+
 ## Smart email system + job-from-email + live salary (this session)
 
 - **Built on top of `feature/ui-redesign` rather than a fresh branch off `main`, even though PR #1

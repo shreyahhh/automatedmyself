@@ -7,6 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SkeletonList } from "@/components/ui/skeleton";
 import { Modal } from "@/components/ui/modal";
@@ -23,6 +24,7 @@ export function AnswerBankList() {
   const [newQ, setNewQ] = useState("");
   const [newA, setNewA] = useState("");
   const [pendingDelete, setPendingDelete] = useState<AnswerRow | null>(null);
+  const [loadingCommon, setLoadingCommon] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -35,6 +37,15 @@ export function AnswerBankList() {
   useEffect(() => {
     load();
   }, [load]);
+
+  async function loadCommonQuestions() {
+    setLoadingCommon(true);
+    const res = await fetch("/api/answer-bank/seed-common", { method: "POST" });
+    const data = await res.json();
+    toast(data.added > 0 ? `Added ${data.added} question(s) — fill in your answers below` : "You already have every common question");
+    setLoadingCommon(false);
+    await load();
+  }
 
   async function save(id: string, question: string) {
     const answer = editing[id];
@@ -72,11 +83,18 @@ export function AnswerBankList() {
     await load();
   }
 
+  // Unanswered questions (e.g. just loaded from the common question bank) float to the top —
+  // those are the ones that actually need your attention right now.
+  const sorted = [...items].sort((a, b) => Number(a.answer.trim() !== "") - Number(b.answer.trim() !== ""));
+
   return (
     <div className="flex flex-col gap-4">
       <Card>
-        <CardHeader>
+        <CardHeader className="flex-row items-center justify-between gap-4">
           <CardTitle>Add an answer</CardTitle>
+          <Button size="sm" variant="outline" onClick={loadCommonQuestions} disabled={loadingCommon}>
+            {loadingCommon ? "Loading…" : "Load common questions"}
+          </Button>
         </CardHeader>
         <CardContent className="flex flex-col gap-2">
           <Label htmlFor="new-question" className="text-xs">
@@ -98,14 +116,15 @@ export function AnswerBankList() {
       ) : items.length === 0 ? (
         <EmptyState
           icon={BookMarked}
-          title="No approved answers yet"
-          description="Approve a generated answer on a job page and it'll show up here for reuse."
+          title="No answers yet"
+          description={'Click "Load common questions" above for a ready-made starter set, or approve a generated answer on a job page.'}
         />
       ) : (
-        items.map((item) => (
+        sorted.map((item) => (
           <Card key={item.id}>
-            <CardHeader>
+            <CardHeader className="flex-row items-center justify-between gap-2">
               <CardTitle className="text-sm">{item.question}</CardTitle>
+              {item.answer.trim() === "" && <Badge variant="warning">Needs an answer</Badge>}
             </CardHeader>
             <CardContent className="flex flex-col gap-2">
               <Label htmlFor={`answer-${item.id}`} className="sr-only">

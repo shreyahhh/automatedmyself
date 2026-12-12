@@ -2,6 +2,19 @@
 
 Phase-by-phase checklist. Updated as work progresses.
 
+## Answer Bank question bank (this session, branch `feature/ui-redesign`)
+
+A "Load common questions" button on the Answer Bank page (`components/answers/answer-bank-list.tsx`)
+seeds 30 frequently-asked job-application questions (`data/question_bank.yaml` — general/motivation,
+behavioral, product/PM-specific, closing) as blank entries for the user to fill in with their own
+answers; never generated or guessed an answer on her behalf. Idempotent: re-clicking it (e.g. after
+editing the yaml to add more) only adds genuinely new questions, matched case-insensitively and
+whitespace-trimmed (`lib/answers/questionBank.ts`'s `questionsToAdd`, unit tested). Unanswered
+questions get a "Needs an answer" badge and float to the top of the list. Verified live against the
+real dev DB: first run added all 30, second run added 0, confirmed idempotent.
+
+`npm run typecheck`/`lint`/`test` (170/170)/`build` all green.
+
 ## Smart email system + job-from-email + live salary (this session, branch `feature/ui-redesign`)
 
 Built on top of the already-redesigned Email page rather than a fresh branch off `main` — see
