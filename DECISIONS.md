@@ -2,6 +2,44 @@
 
 Judgment calls made while building, and why.
 
+## Personalization pass across Dashboard/Projects/Calendar/Jobs (this session)
+
+- **Picked from a proposed menu rather than building every idea surveyed** — the user was asked to
+  pick from Calendar prep, Dashboard trends, Projects↔gaps, Analytics source breakdown, and Jobs
+  quick-fill; she picked four of the five. Analytics source/role breakdown wasn't built — not
+  because it's a bad idea, just not chosen.
+- **"Applications this week" only counts jobs at exactly "Applied" status** — same reasoning as
+  `computeResponseStats`' time-to-first-reply: there's no status-history log, so `statusUpdatedAt`
+  only reflects a job's *current* transition, and a job that's since moved to Interviewing/Offer/
+  Rejected no longer has a trustworthy "applied" timestamp. Deliberately consistent with that
+  existing, documented tradeoff rather than inventing a different approximation for a similar metric.
+- **"New jobs tracked this week" counts every new job row by `createdAt`, no match-score filter** —
+  kept deliberately simple (a volume signal: "how many new rows got added this week") rather than
+  picking a score threshold to imply "good matches," which would be an arbitrary number dressed up
+  as a judgment call.
+- **Skill-gap↔project matching only looks at a project's detected `languages`, not its description
+  or README** — languages are already structured data (from the GitHub API), so this stays
+  deterministic and cheap; parsing descriptions for skill mentions would reintroduce the same
+  false-positive risk `extractSkills`' keyword list already has to manage elsewhere, for a feature
+  that's meant to be a quick nudge, not another full extraction pipeline.
+- **Calendar prep panel shows an Answer Bank *count* with a link, not all ~30 answers inline** —
+  the point is a one-glance prep sheet; a full answer dump for every interview event would bury the
+  two things that actually are job-specific (match reasons, resume bullets) under answers you'd
+  review in the Answer Bank itself anyway.
+- **Answer-matching uses a word-overlap (Jaccard similarity) heuristic with light suffix-stripping
+  ("working"→"work", "roles"→"role"), not a stemming library or embeddings** — consistent with
+  this app's existing deterministic-first style (`lib/kit/provenance.ts` uses the same word-overlap
+  idea for resume bullets). A 0.5 minimum-overlap threshold is loose enough to catch real
+  paraphrases ("why are you interested in working at our company" ↔ "why do you want to work at
+  this company," verified to score exactly 0.5) without matching two unrelated short questions that
+  happen to share a word.
+- **Found and fixed a real bug while wiring up the Jobs quick-fill feature**: saving an answer
+  through the Answer Bank's inline edit form (`PATCH /api/answer-bank`) never set `approved`, so a
+  question seeded blank by the question-bank feature and then filled in by the user could never
+  actually be reused on a job page — `GenerateContent`'s reuse mode requires `approved: true` by
+  design (a safety gate against reusing an unreviewed answer). Fixed: saving a non-empty answer now
+  sets `approved: true`; clearing it back to empty unsets it.
+
 ## Answer Bank question bank (this session)
 
 - **Seeds blank questions only, never a guessed answer** — the whole point of this ask was "I will

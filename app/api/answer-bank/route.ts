@@ -26,7 +26,14 @@ export async function POST(req: Request) {
 
 export async function PATCH(req: Request) {
   const body = await req.json();
-  await db.update(answerBank).set({ question: body.question, answer: body.answer }).where(eq(answerBank.id, body.id));
+  // A question seeded blank (from "Load common questions") has approved=false until it has a
+  // real answer — this is also what makes it eligible for "Reuse from Answer Bank" on a job page,
+  // so writing an answer here has to flip it, not just update the text.
+  const answer: string = body.answer ?? "";
+  await db
+    .update(answerBank)
+    .set({ question: body.question, answer, approved: answer.trim() !== "" })
+    .where(eq(answerBank.id, body.id));
   return NextResponse.json({ ok: true });
 }
 
