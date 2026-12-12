@@ -69,4 +69,47 @@
   .scrollbar-thin {
     scrollbar-width: thin;
   }
+
+  .markdown-preview h1,
+  .markdown-preview h2,
+  .markdown-preview h3 {
+    @apply mb-2 mt-4 font-semibold text-foreground first:mt-0;
+  }
+  .markdown-preview h1 {
+    @apply text-lg;
+  }
+  .markdown-preview h2 {
+    @apply text-base;
+  }
+  .markdown-preview h3 {
+    @apply text-sm;
+  }
+  .markdown-preview p {
+    @apply mb-2 text-sm text-foreground;
+  }
+  .markdown-preview ul,
+  .markdown-preview ol {
+    @apply mb-2 ml-5 list-disc text-sm text-foreground;
+  }
+  .markdown-preview ol {
+    @apply list-decimal;
+  }
+  .markdown-preview li {
+    @apply mb-1;
+  }
+  .markdown-preview a {
+    @apply text-primary underline underline-offset-2;
+  }
+  .markdown-preview strong {
+    @apply font-semibold;
+  }
+  .markdown-preview code {
+    @apply rounded bg-muted px-1 py-0.5 text-xs;
+  }
+  .markdown-preview hr {
+    @apply my-3 border-border;
+  }
+  .markdown-preview blockquote {
+    @apply border-l-2 border-border pl-3 text-muted-foreground;
+  }
 }

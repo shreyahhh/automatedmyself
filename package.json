@@ -30,6 +30,7 @@
     "googleapis": "144.0.0",
     "js-yaml": "4.1.0",
     "lucide-react": "0.469.0",
+    "marked": "^18.4.1",
     "next": "15.5.29",
     "pdf-parse": "1.1.1",
     "react": "19.0.0",

@@ -5,9 +5,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { MarkdownEditor } from "@/components/ui/markdown-editor";
 import { useToast } from "@/components/ui/toast";
 import type { Profile, JobPreferences } from "@/lib/profile";
 
@@ -254,10 +254,7 @@ export function ProfileEditor({ profile, preferences, stories, resume, isSample 
         <TabsContent value="stories">
           <Card>
             <CardContent className="flex flex-col gap-3 pt-4">
-              <Label htmlFor="profile-stories" className="sr-only">
-                Stories
-              </Label>
-              <Textarea id="profile-stories" rows={20} value={storiesText} onChange={(e) => setStoriesText(e.target.value)} />
+              <MarkdownEditor id="profile-stories" ariaLabel="Stories" rows={20} value={storiesText} onChange={setStoriesText} />
               <div>
                 <Button onClick={() => save("stories")}>Save stories</Button>
               </div>
@@ -272,15 +269,13 @@ export function ProfileEditor({ profile, preferences, stories, resume, isSample 
                 Editing the Markdown resume here. To use a PDF instead, drop a <code>resume.pdf</code> into{" "}
                 <code>data/profile/</code> — it takes priority and is parsed automatically.
               </p>
-              <Label htmlFor="profile-resume" className="sr-only">
-                Resume (Markdown)
-              </Label>
-              <Textarea
+              <MarkdownEditor
                 id="profile-resume"
-                aria-describedby="resume-md-hint"
+                ariaLabel="Resume (Markdown)"
+                ariaDescribedBy="resume-md-hint"
                 rows={24}
                 value={resumeText}
-                onChange={(e) => setResumeText(e.target.value)}
+                onChange={setResumeText}
               />
               <div>
                 <Button onClick={() => save("resume")}>Save resume</Button>
