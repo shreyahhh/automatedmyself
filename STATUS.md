@@ -2,6 +2,18 @@
 
 Phase-by-phase checklist. Updated as work progresses.
 
+## Sidebar-scroll layout bug (this session, user-reported live)
+
+Root layout wrapper (`app/layout.tsx`) was `min-h-screen` with no overflow constraint — once a
+page's content grew taller than the viewport (started happening after today's Dashboard/Projects/
+Calendar/Analytics additions), the whole page scrolled instead of just `<main>`, taking the
+desktop sidebar (static-positioned, not fixed) with it — including the Search button, reported
+missing for the same reason. Fixed by bounding the wrapper to `h-screen overflow-hidden` at `md+`
+width so `<main>`'s own scroll is the only one, keeping the sidebar always visible; kept the
+wrapper scrollable below `md` so the mobile top bar's sticky behavior is unchanged. Verified live
+in the browser (scrolled a long Dashboard page to the bottom, sidebar stayed in place) and via
+e2e's existing mobile-overflow checks (15/15 still green).
+
 ## Code review pass over this session's work (this session, branch `feature/ui-redesign`)
 
 Ran `/code-review --level high` over every commit from the `.env` fix through the Analytics
