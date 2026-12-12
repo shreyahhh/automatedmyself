@@ -1,0 +1,44 @@
+# Frequently-asked job application / interview questions — edit freely, this just seeds the
+# Answer Bank with blank entries for you to fill in once. Re-running the "Load common questions"
+# button on the Answer Bank page only adds ones not already there (matched by question text,
+# case-insensitive), so editing this file and reloading never creates duplicates or touches
+# answers you've already written.
+
+questions:
+  # General / motivation
+  - Tell me about yourself.
+  - Walk me through your resume.
+  - Why do you want to work at this company?
+  - Why are you interested in this role?
+  - Why are you looking to leave your current job?
+  - Why should we hire you?
+  - What do you know about our company/product?
+  - Where do you see yourself in five years?
+  - What are your salary expectations?
+  - What is your notice period?
+  - Are you willing to relocate?
+  - Are you open to remote/hybrid/onsite work?
+
+  # Behavioral
+  - Describe a project you're proud of.
+  - Tell me about a time you failed and what you learned.
+  - Tell me about a time you disagreed with a manager or teammate.
+  - Describe a time you had to make a decision with incomplete information.
+  - Tell me about a time you took initiative without being asked.
+  - Describe a time you had to influence someone without direct authority.
+  - Tell me about a time you had to learn something new quickly.
+  - How do you prioritize when everything feels urgent?
+  - How do you handle tight deadlines or pressure?
+  - Describe a time you received difficult feedback and how you responded.
+  - What's your biggest weakness?
+  - What's your biggest strength?
+
+  # Product/PM-specific
+  - Name a product you love and how you'd improve it.
+  - What's a metric you'd track for this product, and why?
+  - How would you prioritize a roadmap with limited engineering resources?
+  - Tell me about a time you used data to make a product decision.
+  - How do you work with engineering and design day to day?
+
+  # Closing
+  - Do you have any questions for us?

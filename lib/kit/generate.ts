@@ -10,6 +10,7 @@ import { findStandardQuestion } from "@/lib/kit/questions";
 import { computeFactualAnswer } from "@/lib/kit/factualAnswers";
 import { templateAnswer, templateCoverLetter, templateColdEmail, templateCustomAnswer } from "@/lib/kit/templates";
 import { buildAnswerPrompt, buildCoverLetterPrompt, buildColdEmailPrompt, type Tone } from "@/lib/kit/prompts";
+import { findBestMatchingAnswer } from "@/lib/answers/matchQuestion";
 
 export type GenerateKind = "cover_letter" | "cold_email" | "answer" | "custom_qa";
 export type GenerateMode = "generate" | "template" | "reuse";
@@ -99,14 +100,27 @@ export async function generateContent(req: GenerateRequest): Promise<GenerateRes
   const jobCtx = { title: job.title, company: job.company, description: job.description, requiredSkills: job.requiredSkills as string[] };
 
   if (req.mode === "reuse" && questionText) {
-    const [bankEntry] = await db
+    const [exact] = await db
       .select()
       .from(answerBank)
       .where(and(eq(answerBank.question, questionText), eq(answerBank.approved, true)))
       .limit(1);
-    if (!bankEntry) return { error: "No approved answer bank entry for this question yet." };
-    const row = await save(req.jobId, req.kind, tone, questionText, bankEntry.answer, "answer-bank");
-    return { item: row };
+
+    if (exact) {
+      const row = await save(req.jobId, req.kind, tone, questionText, exact.answer, "answer-bank");
+      return { item: row };
+    }
+
+    // No exact match — try a paraphrase match (e.g. "why do you want to work here" vs "why are
+    // you interested in working at our company") instead of giving up immediately.
+    const allBankEntries = await db.select().from(answerBank);
+    const fuzzy = findBestMatchingAnswer(questionText, allBankEntries);
+    if (fuzzy) {
+      const row = await save(req.jobId, req.kind, tone, questionText, fuzzy.answer, `answer-bank (similar: "${fuzzy.question}")`);
+      return { item: row };
+    }
+
+    return { error: "No approved answer bank entry close enough to this question yet." };
   }
 
   if (req.mode === "template") {

@@ -2,6 +2,165 @@
 
 Phase-by-phase checklist. Updated as work progresses.
 
+## Sidebar-scroll layout bug (this session, user-reported live)
+
+Root layout wrapper (`app/layout.tsx`) was `min-h-screen` with no overflow constraint — once a
+page's content grew taller than the viewport (started happening after today's Dashboard/Projects/
+Calendar/Analytics additions), the whole page scrolled instead of just `<main>`, taking the
+desktop sidebar (static-positioned, not fixed) with it — including the Search button, reported
+missing for the same reason. Fixed by bounding the wrapper to `h-screen overflow-hidden` at `md+`
+width so `<main>`'s own scroll is the only one, keeping the sidebar always visible; kept the
+wrapper scrollable below `md` so the mobile top bar's sticky behavior is unchanged. Verified live
+in the browser (scrolled a long Dashboard page to the bottom, sidebar stayed in place) and via
+e2e's existing mobile-overflow checks (15/15 still green).
+
+## Code review pass over this session's work (this session, branch `feature/ui-redesign`)
+
+Ran `/code-review --level high` over every commit from the `.env` fix through the Analytics
+breakdown — all of today's smart-email/question-bank/personalization work. Six real findings, all
+fixed:
+
+- **`lib/email/jobFromEmail.ts`**: a very common real sender format ("Careers at Zepto",
+  "Recruiting at Google") produced the malformed company name "at Zepto" — the generic-word strip
+  only removed the leading word, not the whole "Generic at " prefix. Fixed with a dedicated pattern
+  checked first (and fixed a regex bug of my own along the way: nested `(team)?` groups were
+  capturing groups, shifting the company-name group's index).
+- **`lib/answers/questionBank.ts`**: `loadQuestionBank()` cached the parsed yaml in a module-level
+  variable that never invalidated — directly contradicting the yaml file's own header comment
+  ("safe to re-run after editing this file"). Removed the cache; it's not a hot path.
+- **`lib/jobs/refresh.ts`'s `linkOrCreateAppliedJob`**: could silently merge a brand-new
+  application into an existing same-company job that was already Rejected/Skipped/Offer — a
+  concluded outcome of its own. Now only considers New/Interested/Applied/Interviewing jobs as link
+  candidates. Also stopped matching on title words when the title is the "Role unspecified" filler
+  placeholder, which risked false-positive links via generic words like "role"/"email". Verified
+  live: a new application to a company whose only existing job is Rejected now correctly creates
+  its own row instead of merging into the old one.
+- **`lib/jobs/salaryLookup.ts`**: its `median()` returned the upper-middle value for an even number
+  of parsed figures instead of averaging the two middle values, biasing every even-sample-count
+  live salary estimate high. Fixed, and found the identical bug already present in
+  `lib/jobs/salary.ts`'s `estimateFromComparables` (pre-existing, not from today, but caught by the
+  same review and just as wrong) — fixed both.
+- **`lib/answers/matchQuestion.ts`**: a single shared word between two very short questions (e.g.
+  both reducing to just `{yourself}`) could clear the 0.5 similarity ratio and produce a confident-
+  looking but wrong fuzzy match. Added a minimum-overlap-count requirement (2+ shared words) on top
+  of the ratio.
+- **`components/email/email-list.tsx`**: the "Job-related only" filter defaults to checked, but the
+  new `jobRelated` column defaults to `false` for any email row synced before this feature shipped
+  — they'd vanish from the list until the next refresh recomputed them. Filter predicate now also
+  treats a linked job (`linkedJobId !== null`) as job-related, covering that gap.
+
+`npm run typecheck`/`lint`/`test` (199/199)/`build`/`e2e` (15/15) all green after every fix.
+
+## Analytics response-rate breakdown (this session, branch `feature/ui-redesign`)
+
+The fifth idea from the personalization menu — not picked alongside the other four, built as a
+natural follow-on. New `computeGroupedResponseStats` in `lib/jobs/analytics.ts` generalizes the
+existing `computeResponseStats` eligibility/response logic across arbitrary groups instead of one
+aggregate number. Two breakdowns on the Analytics page: response rate **by job source** (a job can
+have more than one, so totals can exceed the overall applied count — documented, not a bug) and **by
+role category**. Reuses `FunnelChart` as-is, same pattern already used for the skill-gaps chart.
+Verified live against the real dev DB, including confirming the "email" source (from the earlier
+job-from-email feature) shows up correctly in the breakdown.
+
+`npm run typecheck`/`lint`/`test` (192/192)/`build`/`e2e` all green.
+
+## Personalization pass across Dashboard/Projects/Calendar/Jobs (this session, branch `feature/ui-redesign`)
+
+Four features, picked from a grounded menu (ideas tied to data the app already has, not generic
+additions):
+
+- **Dashboard personalized trends** (`lib/dashboard/trends.ts`, `components/dashboard/trends-strip.tsx`):
+  a real time-of-day greeting with your first name from `profile.yaml`, a this-week-vs-last-week
+  delta for applications/replies/new jobs tracked, and a "last application: Nd ago" nudge.
+  "Applications this week" only counts jobs currently at exactly "Applied" status — same documented
+  limitation as `computeResponseStats`' time-to-first-reply (no status-history log, so a job that's
+  since moved to Interviewing no longer has a trustworthy "applied" timestamp).
+- **Projects ↔ skill-gap cross-reference** (`matchProjectsToGaps` in `lib/jobs/skillGaps.ts`, new
+  `GET /api/projects/skill-match`): cross-references Analytics' existing skill-gap computation
+  against each project's detected GitHub languages — a project can demonstrate a skill your resume
+  text doesn't mention. Surfaced as a "Skill match" callout on the Project card, same visual
+  treatment as the existing "Next:" suggestion.
+- **Calendar interview prep panel** (new `GET /api/calendar/prep/[jobId]`): a "Prep for this
+  interview" button on any interview event with a linked job, expanding into that job's match
+  reasons, resume bullets that look relevant to it (reusing `lib/kit/provenance.ts`'s existing
+  bullet-matching, unchanged), and a count of ready Answer Bank answers with a link to review them.
+- **Jobs quick-fill from the Answer Bank** (`lib/answers/matchQuestion.ts`, wired into the existing
+  "Reuse from Answer Bank" button in `lib/kit/generate.ts`): paraphrase matching by significant-word
+  overlap (same heuristic style as the resume-bullet provenance check) when there's no exact
+  question-text match — e.g. "why are you interested in working at our company" now matches "why do
+  you want to work at this company." Also fixed a real bug found while building this: saving an
+  answer via the Answer Bank's edit form never set `approved`, so a seeded-then-filled-in question
+  (from the question bank feature) could never actually be reused on a job page — fixed so saving a
+  non-empty answer sets `approved: true` (and clearing it back to empty unsets it).
+
+Verified live against the real dev DB (not just unit tests): dashboard trends/greeting, the
+Projects↔gap matching, and the fuzzy answer matcher all checked directly against actual data.
+
+`npm run typecheck`/`lint`/`test` (188/188)/`build` all green; `npm run e2e` run against the full
+suite after these changes.
+
+## Answer Bank question bank (this session, branch `feature/ui-redesign`)
+
+A "Load common questions" button on the Answer Bank page (`components/answers/answer-bank-list.tsx`)
+seeds 30 frequently-asked job-application questions (`data/question_bank.yaml` — general/motivation,
+behavioral, product/PM-specific, closing) as blank entries for the user to fill in with their own
+answers; never generated or guessed an answer on her behalf. Idempotent: re-clicking it (e.g. after
+editing the yaml to add more) only adds genuinely new questions, matched case-insensitively and
+whitespace-trimmed (`lib/answers/questionBank.ts`'s `questionsToAdd`, unit tested). Unanswered
+questions get a "Needs an answer" badge and float to the top of the list. Verified live against the
+real dev DB: first run added all 30, second run added 0, confirmed idempotent.
+
+`npm run typecheck`/`lint`/`test` (170/170)/`build` all green.
+
+## Smart email system + job-from-email + live salary (this session, branch `feature/ui-redesign`)
+
+Built on top of the already-redesigned Email page rather than a fresh branch off `main` — see
+`DECISIONS.md` for why. Four asks, all shipped:
+
+- **Job-related + outcome classification** (`lib/email/priority.ts`): rejection detection didn't
+  exist at all before this — only interview/offer were recognized. Added `classifyOutcome()`
+  (rejected/offer/interviewing/applied/null, priority-ordered so a later "unfortunately" beats an
+  earlier "interview" mention in the same thread) and `isJobRelated()` (company-pipeline match, any
+  classified outcome, or a known ATS sending domain). The Email page now defaults to "Job-related
+  only" (toggleable) and shows a colored outcome badge (destructive/success/warning) alongside the
+  existing priority score.
+- **Real bug found and fixed**: the pre-existing `isNewsletterOrPromo` heuristic hid any
+  `noreply@`-sending email as promotional — which silently swallowed real ATS assessment/interview
+  emails (confirmed live: CRED's mock assessment invite, sent from `noreply@cred.club`, was being
+  discarded before this fix). Promo-detection now runs *after* computing the job-related signal, so
+  a job-related email overrides the generic no-reply heuristic; Gmail's own category labels
+  (Promotions/Social/Forums) still always win, since that's Gmail's own trustworthy classification.
+- **Applications from email → Jobs page** (`lib/email/jobFromEmail.ts`, `linkOrCreateAppliedJob` in
+  `lib/jobs/refresh.ts`): an application-confirmation email for a company with no existing tracked
+  job now either bumps a same-company New/Interested job to Applied, or creates a new job row
+  (status Applied, source "email") so it shows up on the Jobs page instead of sitting unseen in the
+  inbox. Best-effort company/title extraction from the sender name and body — same caveat tier as
+  the Gmail job-alerts source — returns null (skips auto-creation) rather than guessing when the
+  sender is too generic ("Careers", "no-reply") and the body gives nothing either. Verified live
+  end-to-end against the mock pipeline, including re-running it twice to confirm it doesn't create
+  a duplicate job the second time.
+- **Delete/hide emails** (`app/api/email/[id]/route.ts` DELETE, soft-hide via a new `hidden`
+  column): the Gmail scope this app requests is read-only, so this can only hide an email from the
+  Command Center view — it can never touch the real Gmail message. Confirmed via a `Modal` before
+  removing, matching every other destructive action in the app.
+- **Live, company-specific salary estimates** (`lib/jobs/salaryLookup.ts`): when a job has no
+  listed salary, tries a live Google Custom Search query (`"{company} {title} salary India LPA"`)
+  before falling back to the existing comparable-jobs median, then the static baseline table — in
+  that priority order, since a company-specific number is the whole point over a generic
+  role-category median. Only runs when `GOOGLE_SEARCH_API_KEY`/`GOOGLE_SEARCH_ENGINE_ID` are set
+  **and** mock mode is off; returns `null` immediately otherwise, so every job still gets *some*
+  estimate even without that key configured (confirmed live: the mock-mode Zepto job created above
+  got its salary from the baseline table, since the search key isn't set up yet — see
+  `MORNING_TODO.md`). Cached 30 days per company+title via the existing `httpCache` table, so a long
+  job list doesn't burn through the API's 100-queries/day free tier.
+- New migration `drizzle/0002_cheerful_tattoo.sql` (`emails.outcome`, `emails.jobRelated`,
+  `emails.hidden`). New `tsx` scripts (`seed`/`refresh`/`db:migrate`/`auth:google`) now load `.env`
+  via Node's `--env-file-if-exists` flag — found and fixed as a side effect of running
+  `auth:google` for real for the first time; none of these scripts were reading `.env` at all
+  before, only Next's own dev/build server does that automatically.
+- `npm run typecheck`/`lint`/`test` (165/165)/`build` all green; `npm run e2e` run against the full
+  suite after these changes.
+
 ## UI redesign (branch `feature/ui-redesign`) — complete, including deferred items
 
 Full audit + proposal in `docs/ux-audit.md`, whose final before/after checklist is the source of truth for what's fixed vs. deferred. Every screen in the IA proposal has been migrated to the shared tokens/components:

@@ -72,7 +72,10 @@ export function estimateFromComparables(
   if (comparables.length === 0) return null;
   const mins = comparables.map((c) => c.minLpa).sort((a, b) => a - b);
   const maxs = comparables.map((c) => c.maxLpa).sort((a, b) => a - b);
-  const median = (arr: number[]) => arr[Math.floor(arr.length / 2)]!;
+  const median = (arr: number[]) => {
+    const mid = Math.floor(arr.length / 2);
+    return arr.length % 2 === 1 ? arr[mid]! : (arr[mid - 1]! + arr[mid]!) / 2;
+  };
   return {
     minLpa: Math.round(median(mins) * 10) / 10,
     maxLpa: Math.round(median(maxs) * 10) / 10,

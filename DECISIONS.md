@@ -2,6 +2,146 @@
 
 Judgment calls made while building, and why.
 
+## Analytics response-rate breakdown (this session)
+
+- **A job counts toward every source it has, so per-source totals can sum to more than the overall
+  applied count** — a job seen via both Greenhouse and LinkedIn genuinely belongs in both buckets
+  for "where should I spend effort" purposes; forcing a single "primary" source per job would throw
+  away real information for an arbitrary tie-break rule.
+- **Sorted by sample size (largest group first), not by response rate** — a 100% response rate from
+  one job is noise, not a signal; leading with sample size keeps the more trustworthy numbers (by
+  volume) at the top instead of a flattering but meaningless 1-for-1 stat.
+- **No minimum-sample-size cutoff that hides small groups** — at this app's realistic job-tracking
+  volume (tens, not hundreds, of applications), most groups will be small for a while; hiding them
+  would make the feature show nothing useful for months. Added a caption instead, noting small
+  samples are barely a signal, and let the user judge.
+
+## Personalization pass across Dashboard/Projects/Calendar/Jobs (this session)
+
+- **Picked from a proposed menu rather than building every idea surveyed** — the user was asked to
+  pick from Calendar prep, Dashboard trends, Projects↔gaps, Analytics source breakdown, and Jobs
+  quick-fill; she picked four of the five. Analytics source/role breakdown wasn't built — not
+  because it's a bad idea, just not chosen.
+- **"Applications this week" only counts jobs at exactly "Applied" status** — same reasoning as
+  `computeResponseStats`' time-to-first-reply: there's no status-history log, so `statusUpdatedAt`
+  only reflects a job's *current* transition, and a job that's since moved to Interviewing/Offer/
+  Rejected no longer has a trustworthy "applied" timestamp. Deliberately consistent with that
+  existing, documented tradeoff rather than inventing a different approximation for a similar metric.
+- **"New jobs tracked this week" counts every new job row by `createdAt`, no match-score filter** —
+  kept deliberately simple (a volume signal: "how many new rows got added this week") rather than
+  picking a score threshold to imply "good matches," which would be an arbitrary number dressed up
+  as a judgment call.
+- **Skill-gap↔project matching only looks at a project's detected `languages`, not its description
+  or README** — languages are already structured data (from the GitHub API), so this stays
+  deterministic and cheap; parsing descriptions for skill mentions would reintroduce the same
+  false-positive risk `extractSkills`' keyword list already has to manage elsewhere, for a feature
+  that's meant to be a quick nudge, not another full extraction pipeline.
+- **Calendar prep panel shows an Answer Bank *count* with a link, not all ~30 answers inline** —
+  the point is a one-glance prep sheet; a full answer dump for every interview event would bury the
+  two things that actually are job-specific (match reasons, resume bullets) under answers you'd
+  review in the Answer Bank itself anyway.
+- **Answer-matching uses a word-overlap (Jaccard similarity) heuristic with light suffix-stripping
+  ("working"→"work", "roles"→"role"), not a stemming library or embeddings** — consistent with
+  this app's existing deterministic-first style (`lib/kit/provenance.ts` uses the same word-overlap
+  idea for resume bullets). A 0.5 minimum-overlap threshold is loose enough to catch real
+  paraphrases ("why are you interested in working at our company" ↔ "why do you want to work at
+  this company," verified to score exactly 0.5) without matching two unrelated short questions that
+  happen to share a word.
+- **Found and fixed a real bug while wiring up the Jobs quick-fill feature**: saving an answer
+  through the Answer Bank's inline edit form (`PATCH /api/answer-bank`) never set `approved`, so a
+  question seeded blank by the question-bank feature and then filled in by the user could never
+  actually be reused on a job page — `GenerateContent`'s reuse mode requires `approved: true` by
+  design (a safety gate against reusing an unreviewed answer). Fixed: saving a non-empty answer now
+  sets `approved: true`; clearing it back to empty unsets it.
+
+## Answer Bank question bank (this session)
+
+- **Seeds blank questions only, never a guessed answer** — the whole point of this ask was "I will
+  have the answers ready," so inventing a plausible-sounding answer on her behalf would be actively
+  wrong, not just unhelpful. `answer: ""`, `approved: false` until she writes and saves a real one.
+- **Question list lives in `data/question_bank.yaml`, not hardcoded in `lib/`** — same pattern as
+  `companies.yaml`/`salary_baselines.yaml`: this is personal reference data she should be able to
+  add to or edit without touching code, not application logic.
+- **A dedicated 30-question list, not a reuse of `lib/kit/questions.ts`'s `STANDARD_QUESTIONS`** —
+  that list is tuned for the Application Kit's per-job auto-generation (it marks which questions are
+  "factual" so they're answered straight from `profile.yaml` instead of the LLM, which doesn't apply
+  to a personal reference bank), and is narrower (12 questions, mostly PM-specific) than what's
+  actually asked across applications generally. Deliberately broader here: general/motivation,
+  behavioral, product/PM-specific, and closing ("do you have questions for us").
+- **"Load common questions" is a button, not something that runs automatically on seed/refresh** —
+  unlike jobs/emails/projects (which are meant to always reflect current external state), this is a
+  one-time personal reference list she chooses to populate, not something that should silently
+  reappear or re-run on every `npm run seed`.
+
+## Smart email system + job-from-email + live salary (this session)
+
+- **Built on top of `feature/ui-redesign` rather than a fresh branch off `main`, even though PR #1
+  (that branch's own redesign) isn't merged yet** — this is a real deviation from "one branch per
+  logical unit of work." The reason: this feature's UI work is a direct continuation of the
+  already-redesigned Email page (`Skeleton`/`Toast`/`Modal`/`ListItem`, the job-related filter, the
+  outcome badges) — branching from `main` instead would mean rebuilding against the *old*
+  pre-redesign email-list.tsx and either reintroducing the gaps that redesign just fixed or
+  duplicating that work. Once PR #1 merges, this is cleanly rebasable onto `main` as its own PR;
+  flagged here rather than decided silently since it affects how you'll want to review this.
+- **Gmail "delete" is a local soft-hide, not a real delete** — the OAuth scope requested
+  (`gmail.readonly` + `gmail.compose`, see SETUP.md §5) has no delete/trash/modify permission, and
+  that's the right scope for this app to have: it has no business deleting your real email. A new
+  `emails.hidden` column + a confirm `Modal` makes this explicit rather than silently reinterpreting
+  "delete" as something it isn't.
+- **Rejection detection takes priority over interview detection in `classifyOutcome`** — a thread
+  that says "thank you for interviewing with us, unfortunately we're moving forward with other
+  candidates" is a rejection, not an active interview invite. Checked in order rejected → offer →
+  interviewing → applied, so a later, more final signal in the same email always wins over an
+  earlier-stage keyword that happens to also appear.
+- **`isJobRelated` includes a hardcoded list of common ATS sending domains** (Greenhouse, Lever,
+  Workday, iCIMS, SmartRecruiters, BambooHR, AshbyHQ, Breezy, Jobvite, Taleo, SuccessFactors,
+  LinkedIn, Naukri) as a fallback signal alongside the company-pipeline match and outcome
+  classification — a plain confirmation email ("your application is being reviewed") often doesn't
+  carry any of the keyword signals but reliably comes from one of these senders.
+- **Found and fixed a real, pre-existing bug while wiring this up**: `isNewsletterOrPromo` treated
+  any `noreply@`-style sender as promotional, which silently discarded genuine ATS emails (confirmed
+  live — the mock CRED hiring-assessment fixture, sent from `noreply@cred.club`, was being hidden
+  before this fix). Reordered `refreshEmails()` so priority/outcome is computed first and the
+  no-reply heuristic is skipped when the email is already job-related; Gmail's own category labels
+  (Promotions/Social/Forums) still always suppress regardless, since that's Gmail's own
+  classification and isn't vulnerable to this specific false-positive.
+- **Application-confirmation emails auto-create or link a Jobs-page row, not just a dashboard
+  mention** — company/title extraction (`lib/email/jobFromEmail.ts`) is best-effort (same caveat
+  tier as the Gmail job-alerts and google-search job sources) and deliberately returns `null`
+  (skipping auto-creation) rather than guessing when the sender name is generic ("Careers",
+  "no-reply") and the body gives no company either — a missed auto-create is recoverable (you can
+  still add the job manually), a wrong one creates clutter you have to notice and clean up.
+- **`linkOrCreateAppliedJob` never downgrades a job already at Applied or beyond** — only bumps an
+  existing same-company job from New/Interested to Applied, never touches one already at
+  Interviewing/Offer/Rejected/Skipped/Applied. A stale confirmation email arriving late (common —
+  Gmail's "recent messages" window doesn't guarantee delivery order) shouldn't regress real pipeline
+  progress you've since moved past.
+- **Live salary lookup tries the Google Custom Search result first, before the existing
+  comparable-jobs median or baseline table** — the whole point of fetching live is a
+  company-specific number, which beats a same-role-category median from unrelated companies. It's
+  gated behind `GOOGLE_SEARCH_API_KEY`/`GOOGLE_SEARCH_ENGINE_ID` (same free-tier key as the existing
+  google-search job source) and mock mode being off, returns `null` immediately without either, and
+  is cached 30 days per company+title via the existing `httpCache` table/`cachedFetchJson` helper —
+  salary ranges don't meaningfully change day to day, and this keeps a long job list from burning
+  through the API's 100-queries/day free tier on a single refresh.
+- **Salary-figure parsing from search snippets takes the median of all (min, max) pairs found
+  across results, not a global min/max across every individual number** — a single outlier snippet
+  (wrong company matched, a typo, a number that isn't actually a salary) would otherwise skew a
+  min/max approach much more than a median; same reasoning `estimateFromComparables` already uses.
+- **Found and fixed a bug in my own new code before it shipped**: the title/company extraction
+  regexes used the `i` (case-insensitive) flag together with an `[A-Z]`-anchored capture group,
+  which doesn't do what it looks like — under `/i`, `[A-Z]` matches lowercase letters too, so
+  "thank you for applying to the Backend Engineer position" captured "applying to the Backend
+  Engineer" instead of just "Backend Engineer". Fixed by capturing loosely under `/i` and validating
+  capitalization afterward with a separate, non-`i` check — caught by the test written alongside it,
+  before any real email would have hit it.
+- **None of the `tsx`-run scripts (`seed`/`refresh`/`db:migrate`/`auth:google`) were loading `.env`
+  at all** — only Next's own dev/build server does that automatically; plain `tsx scriptname.ts`
+  doesn't. Found this the hard way running `auth:google` for real (Google Client ID/Secret had just
+  been added to `.env`, and the script reported them as unset). Fixed by adding Node's built-in
+  `--env-file-if-exists=.env` flag to all four npm scripts — no new dependency, works because the
+  installed Node (24.x) supports it natively.
+
 ## Git
 - The folder had no `.git` at all (not just "no commits"). Per the fallback rules: ran `git init -b main`, made no remote, will note the manual GitHub connection step in `MORNING_TODO.md`.
 - Committed `.gitignore` + a short `README.md` as the first commit on `main`, then branched `feature/command-center-v1` for all further work, matching the spec's git hygiene section even though the actual starting state was "no repo" rather than "empty repo".

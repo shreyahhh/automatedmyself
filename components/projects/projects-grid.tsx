@@ -7,20 +7,24 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ProjectCard } from "@/components/projects/project-card";
 import type { projects as projectsTable } from "@/lib/db/schema";
+import type { ProjectGapMatch } from "@/lib/jobs/skillGaps";
 
 type ProjectRow = typeof projectsTable.$inferSelect;
 
 export function ProjectsGrid() {
   const [projects, setProjects] = useState<ProjectRow[]>([]);
+  const [gapMatches, setGapMatches] = useState<Record<string, ProjectGapMatch>>({});
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [msg, setMsg] = useState("");
 
   const load = useCallback(async () => {
     setLoading(true);
-    const res = await fetch("/api/projects");
-    const data = await res.json();
+    const [projectsRes, matchRes] = await Promise.all([fetch("/api/projects"), fetch("/api/projects/skill-match")]);
+    const data = await projectsRes.json();
+    const matchData = await matchRes.json();
     setProjects(data.projects);
+    setGapMatches(Object.fromEntries((matchData.matches as ProjectGapMatch[]).map((m) => [m.projectId, m])));
     setLoading(false);
   }, []);
 
@@ -56,7 +60,7 @@ export function ProjectsGrid() {
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
           {projects.map((p) => (
-            <ProjectCard key={p.id} project={p} onChanged={load} />
+            <ProjectCard key={p.id} project={p} gapMatch={gapMatches[p.id]} onChanged={load} />
           ))}
         </div>
       )}

@@ -4,6 +4,8 @@ import { getActiveFilters } from "@/lib/jobs/activeFilters";
 import { filterJobs, preferencesToFilterOptions } from "@/lib/jobs/filters";
 import { isFollowUpDue } from "@/lib/jobs/followUp";
 import { formatIST, relativeTime } from "@/lib/time";
+import { getProfile } from "@/lib/profile";
+import { computeWeeklyTrends, daysSinceLastApplication, greetingFor } from "@/lib/dashboard/trends";
 
 export interface AttentionItem {
   id: string;
@@ -103,6 +105,13 @@ export async function getDashboardData() {
 
   const needsAttention = buildNeedsAttention(todaysEvents, needsFollowUp, topEmails);
 
+  const profile = await getProfile();
+  const firstName = profile.name?.split(" ")[0] || null;
+  const hourIST = Number(formatIST(new Date().toISOString(), "H"));
+  const greeting = greetingFor(hourIST);
+  const trends = computeWeeklyTrends(allJobs, allEmails);
+  const daysSinceApplication = daysSinceLastApplication(allJobs);
+
   return {
     topNewJobs,
     needsFollowUp,
@@ -112,5 +121,9 @@ export async function getDashboardData() {
     postIdeas,
     draftPostsCount: draftPosts.length,
     needsAttention,
+    greeting,
+    firstName,
+    trends,
+    daysSinceApplication,
   };
 }

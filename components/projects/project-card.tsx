@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { CommitHeatmap } from "@/components/projects/commit-heatmap";
 import { relativeTime } from "@/lib/time";
 import type { projects as projectsTable } from "@/lib/db/schema";
+import type { ProjectGapMatch } from "@/lib/jobs/skillGaps";
 
 type ProjectRow = typeof projectsTable.$inferSelect;
 
@@ -18,7 +19,7 @@ const ACTIVITY_VARIANT: Record<string, "success" | "warning" | "outline" | "seco
   Archived: "secondary",
 };
 
-export function ProjectCard({ project, onChanged }: { project: ProjectRow; onChanged: () => void }) {
+export function ProjectCard({ project, gapMatch, onChanged }: { project: ProjectRow; gapMatch?: ProjectGapMatch; onChanged: () => void }) {
   const [manualStatus, setManualStatus] = useState(project.manualStatus ?? "");
 
   async function update(value: string) {
@@ -48,6 +49,15 @@ export function ProjectCard({ project, onChanged }: { project: ProjectRow; onCha
           <span className="font-medium text-accent-foreground">Next: </span>
           {project.nextSuggestion}
         </p>
+
+        {gapMatch && gapMatch.matchedSkills.length > 0 && (
+          <p className="rounded-md border border-primary/30 bg-primary/5 p-2 text-sm">
+            <span className="font-medium text-primary">Skill match: </span>
+            {gapMatch.matchedSkills.length === 1
+              ? `${gapMatch.matchedSkills[0]!.count} tracked job(s) want ${gapMatch.matchedSkills[0]!.skill} — your resume doesn't mention it, but this project does.`
+              : `Demonstrates ${gapMatch.matchedSkills.map((s) => s.skill).join(", ")} — skills your tracked jobs want that your resume doesn't mention.`}
+          </p>
+        )}
 
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-muted-foreground">
           <span>Last commit {relativeTime(project.lastCommitAt)}</span>

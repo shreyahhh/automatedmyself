@@ -70,3 +70,46 @@ export function computeResponseStats(allJobs: ResponseStatsJob[], allEmails: Res
     medianDaysToFirstReply: median(replyLagDays.sort((a, b) => a - b)),
   };
 }
+
+export interface GroupedResponseStats {
+  group: string;
+  respondedCount: number;
+  totalApplied: number;
+  responseRate: number;
+}
+
+/**
+ * Same eligibility/response logic as computeResponseStats, but broken out per group (job source,
+ * role category, etc.) instead of one aggregate number — "where should I actually spend effort"
+ * needs the breakdown. `groupKeysFor` returns every group a job belongs to; a job can belong to
+ * more than one (e.g. seen via both Greenhouse and LinkedIn), so per-group totals can sum to more
+ * than the overall total on purpose. Sorted by sample size, largest first, since a response rate
+ * from one or two jobs is barely a signal — the caller should weigh that when displaying it.
+ */
+export function computeGroupedResponseStats<J extends ResponseStatsJob>(
+  allJobs: J[],
+  allEmails: ResponseStatsEmail[],
+  groupKeysFor: (job: J) => string[]
+): GroupedResponseStats[] {
+  const eligible = allJobs.filter((j) => RESPONSE_ELIGIBLE_STATUSES.has(j.status));
+  const byGroup = new Map<string, { responded: number; total: number }>();
+
+  for (const job of eligible) {
+    const linked = allEmails.some((e) => e.linkedJobId === job.id);
+    for (const key of groupKeysFor(job)) {
+      const bucket = byGroup.get(key) ?? { responded: 0, total: 0 };
+      bucket.total += 1;
+      if (linked) bucket.responded += 1;
+      byGroup.set(key, bucket);
+    }
+  }
+
+  return Array.from(byGroup.entries())
+    .map(([group, { responded, total }]) => ({
+      group,
+      respondedCount: responded,
+      totalApplied: total,
+      responseRate: total === 0 ? 0 : responded / total,
+    }))
+    .sort((a, b) => b.totalApplied - a.totalApplied);
+}

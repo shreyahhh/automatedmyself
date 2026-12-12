@@ -1,7 +1,8 @@
 import { describe, it, expect } from "vitest";
-import { computeEmailPriority, isNewsletterOrPromo, parseFromHeader } from "@/lib/email/priority";
+import { computeEmailPriority, isNewsletterOrPromo, parseFromHeader, classifyOutcome, isJobRelated } from "@/lib/email/priority";
 import { summarize, templateReply } from "@/lib/email/replyTemplate";
 import { extractEmailAddresses } from "@/lib/google/gmail";
+import { extractJobFromApplicationEmail } from "@/lib/email/jobFromEmail";
 
 describe("parseFromHeader", () => {
   it("extracts name and email from a standard From header", () => {
@@ -16,16 +17,21 @@ describe("parseFromHeader", () => {
 });
 
 describe("isNewsletterOrPromo", () => {
-  it("hides Gmail promo/social/forum categories", () => {
-    expect(isNewsletterOrPromo(["CATEGORY_PROMOTIONS"], "deals@shop.com", "")).toBe(true);
-    expect(isNewsletterOrPromo(["CATEGORY_SOCIAL"], "linkedin@linkedin.com", "")).toBe(true);
+  it("hides Gmail promo/social/forum categories even if they look job-related", () => {
+    expect(isNewsletterOrPromo(["CATEGORY_PROMOTIONS"], "deals@shop.com", "", false)).toBe(true);
+    expect(isNewsletterOrPromo(["CATEGORY_SOCIAL"], "linkedin@linkedin.com", "", true)).toBe(true);
   });
-  it("hides obvious no-reply/newsletter senders even without a Gmail category label", () => {
-    expect(isNewsletterOrPromo([], "no-reply@service.com", "")).toBe(true);
-    expect(isNewsletterOrPromo([], "someone@company.com", "click here to unsubscribe")).toBe(true);
+  it("hides obvious no-reply/newsletter senders that aren't job-related", () => {
+    expect(isNewsletterOrPromo([], "no-reply@service.com", "", false)).toBe(true);
+    expect(isNewsletterOrPromo([], "someone@company.com", "click here to unsubscribe", false)).toBe(true);
+  });
+  it("does NOT hide a job-related email just because it's sent from a noreply@ address", () => {
+    // Regression: CRED's hiring-assessment mock fixture (noreply@cred.club) was being silently
+    // discarded by this heuristic before the job-related signal was taken into account.
+    expect(isNewsletterOrPromo([], "noreply@cred.club", "complete the online assessment", true)).toBe(false);
   });
   it("doesn't hide a normal email", () => {
-    expect(isNewsletterOrPromo(["IMPORTANT"], "recruiter@company.com", "Let's schedule a call")).toBe(false);
+    expect(isNewsletterOrPromo(["IMPORTANT"], "recruiter@company.com", "Let's schedule a call", true)).toBe(false);
   });
 });
 
@@ -60,6 +66,98 @@ describe("computeEmailPriority", () => {
   it("credits a prior reply relationship", () => {
     const result = computeEmailPriority({ ...base, fromAddr: "Friend <friend@example.com>", repliedToSenders: new Set(["friend@example.com"]) });
     expect(result.score).toBe(15);
+  });
+});
+
+describe("classifyOutcome", () => {
+  it("detects a rejection, even when the body also mentions an earlier interview", () => {
+    expect(
+      classifyOutcome(
+        "Update on your application",
+        "Thank you for interviewing with us. Unfortunately, we've decided to move forward with other candidates."
+      )
+    ).toBe("rejected");
+  });
+
+  it("detects an offer", () => {
+    expect(classifyOutcome("Great news!", "We're excited to offer you the Associate PM position.")).toBe("offer");
+  });
+
+  it("detects an interview invite", () => {
+    expect(classifyOutcome("Next steps", "Can we schedule a call for a technical interview?")).toBe("interviewing");
+  });
+
+  it("detects a plain application confirmation", () => {
+    expect(classifyOutcome("Application received", "Thank you for applying to the Product Manager role.")).toBe("applied");
+  });
+
+  it("returns null for an unrelated email", () => {
+    expect(classifyOutcome("Your weekly digest", "Here's what happened this week")).toBe(null);
+  });
+});
+
+describe("isJobRelated", () => {
+  it("is true for a pipeline-company match regardless of keywords", () => {
+    expect(isJobRelated("Hi", "just checking in", "friend@razorpay.com", true, null)).toBe(true);
+  });
+  it("is true whenever an outcome was classified", () => {
+    expect(isJobRelated("s", "b", "x@example.com", false, "rejected")).toBe(true);
+  });
+  it("is true for a known ATS sending domain even with no keyword/company match", () => {
+    expect(isJobRelated("s", "b", "no-reply@greenhouse.io", false, null)).toBe(true);
+  });
+  it("is false for an unrelated email from an unrelated sender", () => {
+    expect(isJobRelated("Weekly newsletter", "news", "digest@example.com", false, null)).toBe(false);
+  });
+});
+
+describe("extractJobFromApplicationEmail", () => {
+  it("extracts the company from a clean sender display name", () => {
+    const result = extractJobFromApplicationEmail(
+      "Application received",
+      "Thank you for applying to the Backend Engineer position.",
+      "Razorpay <careers@razorpay.com>"
+    );
+    expect(result).toEqual({ company: "Razorpay", title: "Backend Engineer" });
+  });
+
+  it("strips a generic recruiting-team suffix from the sender name", () => {
+    const result = extractJobFromApplicationEmail(
+      "Thanks for applying",
+      "We've received your application.",
+      "CRED Talent Acquisition Team <talent@cred.club>"
+    );
+    expect(result?.company).toBe("CRED");
+  });
+
+  it("falls back to extracting the company from the body when the sender name is generic", () => {
+    const result = extractJobFromApplicationEmail(
+      "Confirmation",
+      "Your application to Zepto has been received.",
+      "Careers <no-reply@smartrecruiters.com>"
+    );
+    expect(result?.company).toBe("Zepto");
+  });
+
+  it("returns null when neither the sender nor the body gives a confident company name", () => {
+    const result = extractJobFromApplicationEmail("Thanks!", "We got it.", "no-reply@smartrecruiters.com");
+    expect(result).toBe(null);
+  });
+
+  it("extracts the company from a 'Generic at Company' sender display name", () => {
+    // Regression: the generic-word suffix strip alone left "at Zepto" (not "Zepto") for this very
+    // common real sender format.
+    const result = extractJobFromApplicationEmail(
+      "Application received",
+      "Thank you for applying.",
+      "Careers at Zepto <careers@zepto.co.in>"
+    );
+    expect(result?.company).toBe("Zepto");
+  });
+
+  it("extracts the company from a 'Recruiting at Company' sender display name", () => {
+    const result = extractJobFromApplicationEmail("Thanks", "We got your application.", "Recruiting at Google <jobs@google.com>");
+    expect(result?.company).toBe("Google");
   });
 });
 
