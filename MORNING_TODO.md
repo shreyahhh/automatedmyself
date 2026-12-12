@@ -29,7 +29,7 @@ Things only you can finish, roughly in the order you'll hit them.
   - Install Ollama + pull a model if you want local LLM generation instead of mock/copy-prompt mode.
   - Get a free Adzuna app id/key if you want Indian job listings from Adzuna.
   - Get a free Jooble API key (jooble.org/api/about) and/or Careerjet affiliate key (careerjet.com/partners/api) for broader job-aggregator coverage, including most major Indian portals (Naukri/Shine/Monster/etc.) through their own agreements — see SETUP.md §3. Naukri/LinkedIn/Indeed/Internshala themselves have no free API and weren't scraped directly (ToS/blocking risk) — see DECISIONS.md for the research behind that call.
-  - Set up Google Custom Search (free, SETUP.md §3) if you want a Google-powered job source — official API, not scraping Google's own search pages.
+  - Set up Google Custom Search (free, SETUP.md §3) if you want a Google-powered job source — official API, not scraping Google's own search pages. This same key now also powers live, company-specific salary estimates (`lib/jobs/salaryLookup.ts`) for jobs with no listed salary; without it, those jobs still get an estimate, just from the existing comparable-jobs/baseline logic instead of a live search.
   - Once Google OAuth (below) is set up, you also get a Gmail job-alerts source for free — no extra setup for that part specifically.
   - Create a read-only fine-grained GitHub token if you want higher API rate limits for the Projects tracker.
   - Set up a free Google Cloud OAuth client (desktop app) if you want Gmail/Calendar read + drafts.

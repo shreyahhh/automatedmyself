@@ -8,6 +8,7 @@ import { nowIso } from "@/lib/time";
 import { dedupeJobs } from "@/lib/jobs/dedupe";
 import { computeMatchScore } from "@/lib/jobs/matchScore";
 import { cityTierFor, experienceBandFor, estimateFromBaseline, estimateFromComparables } from "@/lib/jobs/salary";
+import { fetchLiveSalaryEstimate } from "@/lib/jobs/salaryLookup";
 import { buildComparablesByGroup, type ComparablesByGroup } from "@/lib/jobs/comparables";
 import { aggregatePreferenceSignals, type PreferenceSignals } from "@/lib/jobs/preferenceSignals";
 import { greenhouseSource } from "./sources/greenhouse";
@@ -110,7 +111,8 @@ export async function upsertJob(
   prefs: JobPreferences,
   resumeText: string,
   comparablesByGroup: ComparablesByGroup,
-  signals: PreferenceSignals
+  signals: PreferenceSignals,
+  initialStatus = "New"
 ): Promise<string> {
   const tier = cityTierFor(job.location, job.workMode);
   const roleCategory: RoleCategory = job.roleCategory ?? "Other";
@@ -123,8 +125,14 @@ export async function upsertJob(
   if (job.salaryMin == null) {
     isSalaryEstimated = true;
     const band = experienceBandFor(seniorityToYearsGuess(job.seniority));
+    const settings = await getSettings();
+    // Live, company-specific search first — that's the whole point over a role-category median —
+    // then comparables, then the static baseline table. fetchLiveSalaryEstimate is cached 30 days
+    // and returns null immediately without a Google Custom Search key, so this is free/instant
+    // until that's configured, and cheap afterward even across a large job list.
+    const live = settings.mockMode ? null : await fetchLiveSalaryEstimate({ company: job.company, title: job.title });
     const comparables = comparablesByGroup.get(`${roleCategory}|${tier}`) ?? [];
-    const estimate = estimateFromComparables(comparables) ?? estimateFromBaseline(roleCategory, tier, band);
+    const estimate = live ?? estimateFromComparables(comparables) ?? estimateFromBaseline(roleCategory, tier, band);
     salaryEstimatedMinLpa = estimate.minLpa;
     salaryEstimatedMaxLpa = estimate.maxLpa;
     salaryEstimationReason = estimate.reason;
@@ -176,9 +184,46 @@ export async function upsertJob(
   await db.insert(jobs).values({
     id,
     ...row,
-    status: "New",
+    status: initialStatus,
     statusUpdatedAt: now,
     createdAt: now,
   });
   return id;
+}
+
+/**
+ * Used when an application-confirmation email names a company with no existing job row (or only
+ * one that's still "New"/"Interested" — i.e. tracked as a lead, not yet marked applied). Finds a
+ * same-company job to bump to "Applied" instead of creating a duplicate when there's exactly one
+ * unambiguous candidate; otherwise (no match, or more than one same-company job and none of their
+ * titles resemble the email's) creates a new row. Never downgrades a job already at Applied or
+ * beyond (Interviewing/Offer/Rejected/Skipped) — a stale confirmation email showing up late
+ * shouldn't regress real pipeline progress.
+ */
+export async function linkOrCreateAppliedJob(
+  extracted: { company: string; title: string },
+  normalized: NormalizedJob,
+  prefs: JobPreferences,
+  resumeText: string,
+  comparablesByGroup: ComparablesByGroup,
+  signals: PreferenceSignals
+): Promise<string> {
+  const allJobs = await db.select().from(jobs);
+  const sameCompany = allJobs.filter((j) => j.company.toLowerCase() === extracted.company.toLowerCase());
+
+  const titleWords = extracted.title.toLowerCase().split(/\W+/).filter((w) => w.length > 2);
+  const titleMatch = sameCompany.find((j) => {
+    const jt = j.title.toLowerCase();
+    return titleWords.some((w) => jt.includes(w));
+  });
+  const candidate = titleMatch ?? (sameCompany.length === 1 ? sameCompany[0] : undefined);
+
+  if (candidate) {
+    if (candidate.status === "New" || candidate.status === "Interested") {
+      await db.update(jobs).set({ status: "Applied", statusUpdatedAt: nowIso() }).where(eq(jobs.id, candidate.id));
+    }
+    return candidate.id;
+  }
+
+  return upsertJob(normalized, prefs, resumeText, comparablesByGroup, signals, "Applied");
 }

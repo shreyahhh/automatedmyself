@@ -90,6 +90,13 @@ export const emails = sqliteTable("emails", {
   suggestedReply: text("suggested_reply"),
   draftSaved: integer("draft_saved", { mode: "boolean" }).notNull().default(false),
   receivedAt: text("received_at").notNull(),
+  // null | applied | interviewing | offer | rejected — a hiring-decision classification,
+  // distinct from priorityScore (which is about how urgent/important, not what happened).
+  outcome: text("outcome"),
+  jobRelated: integer("job_related", { mode: "boolean" }).notNull().default(false),
+  // Soft-hide only — this app's Gmail scope is read-only, it can never delete/trash the
+  // real message. "Delete" in the UI means "stop showing this here."
+  hidden: integer("hidden", { mode: "boolean" }).notNull().default(false),
 });
 
 export const calendarEvents = sqliteTable("calendar_events", {
