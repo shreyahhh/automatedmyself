@@ -2,6 +2,41 @@
 
 Phase-by-phase checklist. Updated as work progresses.
 
+## Personalization pass across Dashboard/Projects/Calendar/Jobs (this session, branch `feature/ui-redesign`)
+
+Four features, picked from a grounded menu (ideas tied to data the app already has, not generic
+additions):
+
+- **Dashboard personalized trends** (`lib/dashboard/trends.ts`, `components/dashboard/trends-strip.tsx`):
+  a real time-of-day greeting with your first name from `profile.yaml`, a this-week-vs-last-week
+  delta for applications/replies/new jobs tracked, and a "last application: Nd ago" nudge.
+  "Applications this week" only counts jobs currently at exactly "Applied" status — same documented
+  limitation as `computeResponseStats`' time-to-first-reply (no status-history log, so a job that's
+  since moved to Interviewing no longer has a trustworthy "applied" timestamp).
+- **Projects ↔ skill-gap cross-reference** (`matchProjectsToGaps` in `lib/jobs/skillGaps.ts`, new
+  `GET /api/projects/skill-match`): cross-references Analytics' existing skill-gap computation
+  against each project's detected GitHub languages — a project can demonstrate a skill your resume
+  text doesn't mention. Surfaced as a "Skill match" callout on the Project card, same visual
+  treatment as the existing "Next:" suggestion.
+- **Calendar interview prep panel** (new `GET /api/calendar/prep/[jobId]`): a "Prep for this
+  interview" button on any interview event with a linked job, expanding into that job's match
+  reasons, resume bullets that look relevant to it (reusing `lib/kit/provenance.ts`'s existing
+  bullet-matching, unchanged), and a count of ready Answer Bank answers with a link to review them.
+- **Jobs quick-fill from the Answer Bank** (`lib/answers/matchQuestion.ts`, wired into the existing
+  "Reuse from Answer Bank" button in `lib/kit/generate.ts`): paraphrase matching by significant-word
+  overlap (same heuristic style as the resume-bullet provenance check) when there's no exact
+  question-text match — e.g. "why are you interested in working at our company" now matches "why do
+  you want to work at this company." Also fixed a real bug found while building this: saving an
+  answer via the Answer Bank's edit form never set `approved`, so a seeded-then-filled-in question
+  (from the question bank feature) could never actually be reused on a job page — fixed so saving a
+  non-empty answer sets `approved: true` (and clearing it back to empty unsets it).
+
+Verified live against the real dev DB (not just unit tests): dashboard trends/greeting, the
+Projects↔gap matching, and the fuzzy answer matcher all checked directly against actual data.
+
+`npm run typecheck`/`lint`/`test` (188/188)/`build` all green; `npm run e2e` run against the full
+suite after these changes.
+
 ## Answer Bank question bank (this session, branch `feature/ui-redesign`)
 
 A "Load common questions" button on the Answer Bank page (`components/answers/answer-bank-list.tsx`)
