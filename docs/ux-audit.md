@@ -207,24 +207,38 @@ This is the audit + proposal only — I haven't touched any UI code. A few place
 
 Once you give the go-ahead (and answer the above), I'll start Phase 3: tokens + core components first, then Dashboard, then Jobs, then Application kit — one commit per piece, testing each in the browser before moving on.
 
+**How the three open questions were resolved during Phase 3** (proceeded on the recommended default in each case, rather than blocking on an answer, since all three are easily reversible):
+1. **Documents' nav placement** — kept standalone at the bottom of the sidebar, not folded into "Job search" — it's personal-document storage, not job-search mechanics.
+2. **Theme-toggle bug** — fixed as part of the token/component work in Phase 3 (see the tokens/components commit and `STATUS.md`), not called out as a separate change.
+3. **Animation dial-back** — took the proposed dial-back: kept the sliding sidebar nav-highlight, dropped the scale-bounce button press (now a plain CSS `active:scale`) and the count-up `AnimatedNumber` (removed entirely once unused after the Analytics migration).
+
 ---
 
-# Phase 3 progress — before/after checklist
+# Phase 3 — before/after checklist (final)
 
-Status as of the Dashboard + Jobs + Application kit migration (see `STATUS.md` for the implementation summary). Top-5 list from the audit, plus the other concrete findings touched along the way.
+Every screen listed in the IA proposal has been migrated. Top-5 list from the audit, plus the other concrete findings touched along the way.
 
 | # | Problem | Status | Notes |
 |---|---|---|---|
-| 1 | No loading feedback anywhere | **Fixed on Jobs** · deferred elsewhere | `SkeletonTable`/`Skeleton` built and used on Jobs; Email/Calendar/Projects/Answer Bank/Posts still need the same treatment when their turn comes. |
+| 1 | No loading feedback anywhere | **Fixed, everywhere** | `Skeleton`/`SkeletonList`/`SkeletonTable` now cover every client-fetched list: Jobs, Email, Calendar, Projects, Answer Bank, Documents, Post studio. |
 | 2 | Dashboard doesn't answer "what needs me today" | **Fixed** | Merged "Needs you today" feed + stat strip replaces the 6 equal cards. |
 | 3 | Application-kit review loop has no primary action, can silently discard edits, no copy feedback | **Fixed** | Primary/secondary button hierarchy, confirm-modal before discarding edits, toast feedback on Copy/Save/Approve. |
 | 4 | Jobs buries salary/match under 9 equal columns, two inconsistent filter UIs | **Fixed** | 7 columns with Title/Company merged and Salary promoted; filters unified into one card with a labeled split. |
-| 5 | Flat 11-item sidebar, no grouping, no command palette | **Deferred** | Proposed grouping (Job Search / Inbox / Build) and a command palette weren't built yet — not touched in this pass; still open questions from Phase 2 (Documents' placement) apply here too. |
+| 5 | Flat 11-item sidebar, no grouping, no command palette | **Fixed** | Sidebar regrouped per the IA proposal (Dashboard pinned; Job search / Inbox / Build groups; Documents/Profile/Settings at the bottom); added a Cmd/Ctrl+K command palette (`components/nav/command-palette.tsx`) to jump to any page by name. |
 | — | Dark-mode toggle doesn't actually switch themes | **Fixed** | Root-caused (see `STATUS.md`) and verified with a live light→dark→light round-trip. |
-| — | Hardcoded `emerald-*`/`amber-*` status colors | **Fixed** (Badge, job-detail match reasons) · deferred (CommitHeatmap on Projects) | Tokenized everywhere touched so far; `CommitHeatmap` wasn't touched since Projects isn't migrated yet. |
-| — | Missing `htmlFor`/`id` on form labels | **Fixed** (Jobs filters, status/tone selects) · deferred elsewhere | Profile editor, Post studio, Documents manager, Answer Bank forms still need this pass. |
-| — | Draft textarea never shows an already-generated draft until you click Generate | **Fixed** (found live while testing the confirm-modal logic, not in the original audit) | Root cause and fix described in `STATUS.md`. |
-| — | Calendar/Dashboard disagree about today's events | **Deferred** | Still present — lives in Calendar's own data fetch, which hasn't been migrated/touched yet. |
-| — | Every other per-screen finding (Analytics, Answer Bank, Documents, Projects, Email, Calendar, Post studio, Profile) | **Deferred** | Unmigrated; still have the one-off styles and gaps described above. |
+| — | Hardcoded `emerald-*`/`amber-*` status colors | **Fixed, everywhere** | `Badge`, job-detail match reasons, and `CommitHeatmap` (Projects) all read from the `--success` token now. |
+| — | Missing `htmlFor`/`id` on form labels | **Fixed, everywhere** | Jobs filters, status/tone selects, Profile (all four tabs), Post studio, Documents manager, Answer Bank, Settings' LLM-provider/tone selects. |
+| — | Draft textarea never shows an already-generated draft until you click Generate | **Fixed** | Found live while testing the confirm-modal logic, not in the original audit; root cause and fix described in `STATUS.md`. |
+| — | Calendar/Dashboard disagree about today's events | **Investigated, not reproducible** | Both read the same table live and agree. What's real: calendar/jobs mock fixtures' dates are relative to whenever `seed`/`refresh` last ran, so "today" can read as stale in a long-lived session — a mock-data characteristic, not an app bug. |
+| — | Destructive delete inconsistent across screens | **Fixed, everywhere** | Answer Bank and Post studio now confirm via `Modal` before deleting, matching Documents' existing pattern. |
+| — | Every other per-screen finding (Analytics, Answer Bank, Documents, Projects, Email, Calendar, Post studio, Profile, Settings) | **Fixed** | See `STATUS.md` and the commit log on `feature/ui-redesign` for the per-screen detail — funnel-bar zero-value bug and the stray count-up animation (Analytics), Projects' "Next:" promotion + heatmap a11y, Email's priority-driven collapse, Calendar's day grouping, Profile/Settings' label association and toast feedback. |
+| — | 404 page didn't match the app's theme | **Fixed** | `app/not-found.tsx` now uses the shared `EmptyState` + a "Back to dashboard" action instead of Next's default error page. |
+| — | No visible focus ring on `Switch` or `TabsTrigger` | **Fixed** (found during the final accessibility pass, not in the original audit) | Both now carry the same `focus-visible:ring-2 focus-visible:ring-primary` treatment as `Button`/`Input`/`Select`/`Textarea`. |
+
+## Deferred (acknowledged, not done)
+
+- **Resume/Stories tabs have no Markdown preview** — flagged as `[flow]` (minor) in the original audit; editing raw Markdown in a textarea works today and a preview is a nice-to-have, not a daily-friction item.
+- **Per-page keyboard shortcuts for main actions** (e.g. a single key to approve a draft or jump into the status selector) — the command palette covers navigation, which was the audit's actual `[nav]` complaint; shortcuts for in-page actions weren't separately requested and would need a dedicated shortcut-scope design to avoid colliding with normal text-editing keys in the kit/post textareas.
+- **Full phone-width pass beyond the existing responsive sidebar** — desktop was the explicit priority; the slide-over nav and responsive grids already work down to phone width, but no dedicated phone QA pass was done screen-by-screen.
 
 Next up, in the order from Phase 3: Analytics, Answer Bank, Documents, Projects, Email, Calendar, Post studio, Profile, Settings — plus the nav regrouping and command palette from the IA proposal. Let me know if you want me to keep going through those now or pause here for a look.

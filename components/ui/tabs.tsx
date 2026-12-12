@@ -61,7 +61,7 @@ export function TabsTrigger({
       type="button"
       onClick={() => ctx.setValue(value)}
       className={cn(
-        "inline-flex items-center rounded-md px-3 py-1 text-sm font-medium transition-colors",
+        "inline-flex items-center rounded-md px-3 py-1 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
         active ? "bg-background shadow-sm" : "text-muted-foreground hover:text-foreground",
         className
       )}
