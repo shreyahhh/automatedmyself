@@ -2,7 +2,7 @@
 
 Phase-by-phase checklist. Updated as work progresses.
 
-## UI redesign (branch `feature/ui-redesign`) — Phase 3 complete
+## UI redesign (branch `feature/ui-redesign`) — complete, including deferred items
 
 Full audit + proposal in `docs/ux-audit.md`, whose final before/after checklist is the source of truth for what's fixed vs. deferred. Every screen in the IA proposal has been migrated to the shared tokens/components:
 
@@ -23,6 +23,12 @@ Full audit + proposal in `docs/ux-audit.md`, whose final before/after checklist 
 - **Final accessibility pass**: added `focus-visible` rings to `Switch` and `TabsTrigger` (previously had none, unlike `Button`/`Input`/`Select`/`Textarea`); replaced Next's default 404 page with a themed `app/not-found.tsx` using the shared `EmptyState`.
 - Resolved the three open questions from the Phase 2 proposal in the implementation rather than blocking on them (see `docs/ux-audit.md`'s "How the three open questions were resolved" note): Documents stays standalone in the nav, the theme-toggle bug was folded into the tokens/components commit, and the animation dial-back took the proposed default (keep the nav highlight, drop button-bounce and count-up numbers).
 - `npm run typecheck` / `npm run lint` / `npm test` (145/145) / `npm run build` / `npm run e2e` all green after every commit. Fixed one stale e2e assertion along the way (`e2e/smoke.spec.ts` still matched the old literal "generated (mock)" toast text from before an earlier redesign pass changed it to "Generated a new draft (mock)" — confirmed this was pre-existing, not caused by this session's changes, by reproducing the failure on the commit before today's work started).
+
+### Deferred items, now also done
+
+- **Markdown preview** for the Profile editor's Resume/Stories tabs — a Write/Preview toggle (`components/ui/markdown-editor.tsx`). New dependency: `marked` (zero runtime deps, code-split to only `/profile`).
+- **Keyboard shortcuts for main actions** — `r` (Jobs: refresh), `g`/`c`/`a` (Application kit: generate/copy/approve, cover letter & cold email tabs only), `g` (Post studio: generate), `/` and `?` globally (open command palette / shortcuts help). Scoped deliberately: skipped on tabs/screens where several items are visible at once (Screening answers, Custom Q&A, Email, Calendar, Projects, Answer Bank) since a bare key would have no single unambiguous target there. New shared hook `lib/hooks/use-hotkeys.ts` (ignores editable targets, modifier keys, and anything while a `<dialog>` is open) and a `?`-triggered help modal (`components/nav/shortcuts-help.tsx`) so the shortcuts are discoverable, not hidden.
+- **Phone-width QA pass** — done as automated Playwright coverage (`e2e/mobile.spec.ts`, 390×844 viewport) rather than manual testing, since this environment couldn't keep a dev server running interactively for a live check: every page is checked for horizontal overflow, the hamburger/slide-over nav opens and auto-closes on navigation, and the command palette works at phone width.
 
 - [x] Phase 1: Skeleton
 - [x] Phase 2: Jobs
