@@ -41,7 +41,7 @@ test.describe("Command Center smoke test (mock mode)", () => {
     const generateButton = page.getByRole("button", { name: "Generate", exact: true }).first();
     await generateButton.click();
 
-    await expect(page.getByText(/generated \(mock\)/i)).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByText(/generated a new draft \(mock\)/i)).toBeVisible({ timeout: 10_000 });
     const content = await coverLetterBox.inputValue();
     expect(content.length).toBeGreaterThan(0);
 
