@@ -37,3 +37,14 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   const [updated] = await db.select().from(emails).where(eq(emails.id, id)).limit(1);
   return NextResponse.json({ email: updated });
 }
+
+// Soft-hide only — the Gmail scope this app requests is read-only (see SETUP.md §5), so this
+// can never touch the real message. It just stops showing up here.
+export async function DELETE(_req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const [email] = await db.select().from(emails).where(eq(emails.id, id)).limit(1);
+  if (!email) return NextResponse.json({ error: "Not found" }, { status: 404 });
+
+  await db.update(emails).set({ hidden: true }).where(eq(emails.id, id));
+  return NextResponse.json({ ok: true });
+}

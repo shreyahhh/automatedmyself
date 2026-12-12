@@ -2,6 +2,55 @@
 
 Phase-by-phase checklist. Updated as work progresses.
 
+## Smart email system + job-from-email + live salary (this session, branch `feature/ui-redesign`)
+
+Built on top of the already-redesigned Email page rather than a fresh branch off `main` — see
+`DECISIONS.md` for why. Four asks, all shipped:
+
+- **Job-related + outcome classification** (`lib/email/priority.ts`): rejection detection didn't
+  exist at all before this — only interview/offer were recognized. Added `classifyOutcome()`
+  (rejected/offer/interviewing/applied/null, priority-ordered so a later "unfortunately" beats an
+  earlier "interview" mention in the same thread) and `isJobRelated()` (company-pipeline match, any
+  classified outcome, or a known ATS sending domain). The Email page now defaults to "Job-related
+  only" (toggleable) and shows a colored outcome badge (destructive/success/warning) alongside the
+  existing priority score.
+- **Real bug found and fixed**: the pre-existing `isNewsletterOrPromo` heuristic hid any
+  `noreply@`-sending email as promotional — which silently swallowed real ATS assessment/interview
+  emails (confirmed live: CRED's mock assessment invite, sent from `noreply@cred.club`, was being
+  discarded before this fix). Promo-detection now runs *after* computing the job-related signal, so
+  a job-related email overrides the generic no-reply heuristic; Gmail's own category labels
+  (Promotions/Social/Forums) still always win, since that's Gmail's own trustworthy classification.
+- **Applications from email → Jobs page** (`lib/email/jobFromEmail.ts`, `linkOrCreateAppliedJob` in
+  `lib/jobs/refresh.ts`): an application-confirmation email for a company with no existing tracked
+  job now either bumps a same-company New/Interested job to Applied, or creates a new job row
+  (status Applied, source "email") so it shows up on the Jobs page instead of sitting unseen in the
+  inbox. Best-effort company/title extraction from the sender name and body — same caveat tier as
+  the Gmail job-alerts source — returns null (skips auto-creation) rather than guessing when the
+  sender is too generic ("Careers", "no-reply") and the body gives nothing either. Verified live
+  end-to-end against the mock pipeline, including re-running it twice to confirm it doesn't create
+  a duplicate job the second time.
+- **Delete/hide emails** (`app/api/email/[id]/route.ts` DELETE, soft-hide via a new `hidden`
+  column): the Gmail scope this app requests is read-only, so this can only hide an email from the
+  Command Center view — it can never touch the real Gmail message. Confirmed via a `Modal` before
+  removing, matching every other destructive action in the app.
+- **Live, company-specific salary estimates** (`lib/jobs/salaryLookup.ts`): when a job has no
+  listed salary, tries a live Google Custom Search query (`"{company} {title} salary India LPA"`)
+  before falling back to the existing comparable-jobs median, then the static baseline table — in
+  that priority order, since a company-specific number is the whole point over a generic
+  role-category median. Only runs when `GOOGLE_SEARCH_API_KEY`/`GOOGLE_SEARCH_ENGINE_ID` are set
+  **and** mock mode is off; returns `null` immediately otherwise, so every job still gets *some*
+  estimate even without that key configured (confirmed live: the mock-mode Zepto job created above
+  got its salary from the baseline table, since the search key isn't set up yet — see
+  `MORNING_TODO.md`). Cached 30 days per company+title via the existing `httpCache` table, so a long
+  job list doesn't burn through the API's 100-queries/day free tier.
+- New migration `drizzle/0002_cheerful_tattoo.sql` (`emails.outcome`, `emails.jobRelated`,
+  `emails.hidden`). New `tsx` scripts (`seed`/`refresh`/`db:migrate`/`auth:google`) now load `.env`
+  via Node's `--env-file-if-exists` flag — found and fixed as a side effect of running
+  `auth:google` for real for the first time; none of these scripts were reading `.env` at all
+  before, only Next's own dev/build server does that automatically.
+- `npm run typecheck`/`lint`/`test` (165/165)/`build` all green; `npm run e2e` run against the full
+  suite after these changes.
+
 ## UI redesign (branch `feature/ui-redesign`) — complete, including deferred items
 
 Full audit + proposal in `docs/ux-audit.md`, whose final before/after checklist is the source of truth for what's fixed vs. deferred. Every screen in the IA proposal has been migrated to the shared tokens/components:

@@ -67,6 +67,24 @@ export const MOCK_EMAILS: MockEmail[] = [
     labelIds: [],
     hoursAgo: 15,
   },
+  {
+    gmailId: "m7",
+    threadId: "t7",
+    subject: "Update on your Associate Product Manager application",
+    from: "Priya from Razorpay <talent@razorpay.com>",
+    snippet: "Thank you for interviewing with us. Unfortunately, we've decided to move forward with other candidates for this role.",
+    labelIds: [],
+    hoursAgo: 6,
+  },
+  {
+    gmailId: "m8",
+    threadId: "t8",
+    subject: "Application received",
+    from: "Zepto Careers <careers@zepto.co.in>",
+    snippet: "Thank you for applying to the Product Manager position. We'll be in touch if there's a match.",
+    labelIds: [],
+    hoursAgo: 1,
+  },
 ];
 
 export const MOCK_CALENDAR_EVENTS = [
